@@ -13,6 +13,14 @@ msgstr "日历"
 msgid "Time Zones"
 msgstr "时区"
 
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Chevron.qml:15
+msgid "Show less"
+msgstr "显示更少"
+
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Chevron.qml:15
+msgid "Show more"
+msgstr "显示更多"
+
 #: plasma/plasmoids/org.lumen.clock/contents/ui/ConfigCalendar.qml:40
 msgid "General:"
 msgstr "常规："
@@ -196,7 +204,7 @@ msgid "Show calendar"
 msgstr "显示日历"
 
 #: plasma/plasmoids/org.lumen.clock/contents/ui/ConfigTimeZones.qml:23
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:234
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:275
 msgid "Cancel"
 msgstr "取消"
 
@@ -300,44 +308,35 @@ msgstr "上一个"
 msgid "All day"
 msgstr "全天"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/GroupHeader.qml:44
+#: plasma/plasmoids/org.lumen.clock/contents/ui/GroupHeader.qml:56
 msgid "Other"
 msgstr "其他"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/GroupHeader.qml:57
-msgid "%1 more"
-msgid_plural "%1 more"
-msgstr[0] "另外 %1 条"
-
-#: plasma/plasmoids/org.lumen.clock/contents/ui/GroupHeader.qml:57
-msgid "Show less"
-msgstr "显示更少"
-
-#: plasma/plasmoids/org.lumen.clock/contents/ui/GroupHeader.qml:68
+#: plasma/plasmoids/org.lumen.clock/contents/ui/GroupHeader.qml:87
 msgid "Clear group"
 msgstr "清除组"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:132
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:167
 msgid "Configure"
 msgstr "配置"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:143
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:178
 msgid "Close"
 msgstr "关闭"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:227
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:268
 msgid "Pause"
 msgstr "暂停"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:227
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:268
 msgid "Resume"
 msgstr "继续"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:260
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:301
 msgid "Reply"
 msgstr "回复"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:274
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:315
 msgid "Type a reply…"
 msgstr "输入回复…"
 

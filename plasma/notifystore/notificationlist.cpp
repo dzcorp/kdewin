@@ -20,10 +20,18 @@ enum ExtraRole {
     GroupCountRole,
     GroupHiddenRole,
     GroupExpandedRole,
+    GroupNameRole,
+    GroupIconRole,
     FirstGroupRole,
     LeavingRole,
     UnreadRole,
 };
+
+// Every row carries these, so a pinned header can show the group of whatever row is at the top.
+bool isGroupRole(int role)
+{
+    return role >= GroupCountRole && role <= GroupIconRole;
+}
 
 constexpr int forwardedRole(int i)
 {
@@ -58,6 +66,18 @@ const int DesktopEntryIdx = indexOfForwarded("desktopEntry");
 const int AppNameIdx = indexOfForwarded("applicationName");
 const int KeyIdx = indexOfForwarded("key");
 const int UpdatedIdx = indexOfForwarded("updated");
+const int AppIconIdx = indexOfForwarded("applicationIconName");
+const int IconIdx = indexOfForwarded("iconName");
+
+// Apps without a desktop entry only name their icon per notification.
+QVariant appRole(const QList<QVariant> &values, int role)
+{
+    if (role == GroupNameRole) {
+        return values.value(AppNameIdx);
+    }
+    const QVariant icon = values.value(AppIconIdx);
+    return icon.toString().isEmpty() ? values.value(IconIdx) : icon;
+}
 
 qint64 stamp(const QList<QVariant> &values)
 {
@@ -138,6 +158,8 @@ QHash<int, QByteArray> NotificationList::roleNames() const
         {GroupCountRole, "groupCount"},
         {GroupHiddenRole, "groupHidden"},
         {GroupExpandedRole, "groupExpanded"},
+        {GroupNameRole, "groupName"},
+        {GroupIconRole, "groupIcon"},
         {FirstGroupRole, "firstGroup"},
         {LeavingRole, "leaving"},
         {UnreadRole, "unread"},
@@ -183,6 +205,11 @@ QVariant NotificationList::data(const QModelIndex &index, int role) const
     const QString &id = m_rows.at(index.row());
 
     if (const auto lit = m_leaving.constFind(id); lit != m_leaving.cend()) {
+        if (isGroupRole(role) && lit->kind != Header) {
+            if (const auto git = m_groups.constFind(lit->group); git != m_groups.cend()) {
+                return groupData(*git, role);
+            }
+        }
         switch (role) {
         case KindRole:
             return lit->kind;
@@ -194,6 +221,9 @@ QVariant NotificationList::data(const QModelIndex &index, int role) const
             return lit->hidden;
         case GroupExpandedRole:
             return lit->expanded;
+        case GroupNameRole:
+        case GroupIconRole:
+            return appRole(lit->values, role);
         case FirstGroupRole:
             return false;
         case LeavingRole:
@@ -220,7 +250,13 @@ QVariant NotificationList::data(const QModelIndex &index, int role) const
             return it->group;
         case UnreadRole:
             return isUnread(id, *it);
+        case FirstGroupRole:
+            return false;
         default:
+            if (isGroupRole(role)) {
+                const auto git = m_groups.constFind(it->group);
+                return git != m_groups.cend() ? groupData(*git, role) : QVariant();
+            }
             return forwarded(it->values, role);
         }
     }
@@ -230,28 +266,44 @@ QVariant NotificationList::data(const QModelIndex &index, int role) const
     if (git == m_groups.cend()) {
         return {};
     }
-    const Group &g = *git;
     switch (role) {
     case KindRole:
         return Header;
     case GroupKeyRole:
         return key;
+    case FirstGroupRole:
+        return id == m_firstHeader;
+    case UnreadRole:
+        return false;
+    default:
+        if (isGroupRole(role)) {
+            return groupData(*git, role);
+        }
+        // App name and icon come from the group's newest notification.
+        const auto it = git->entries.isEmpty() ? m_entries.cend() : m_entries.constFind(git->entries.first());
+        return it == m_entries.cend() ? QVariant() : forwarded(it->values, role);
+    }
+}
+
+QVariant NotificationList::groupData(const Group &g, int role) const
+{
+    switch (role) {
     case GroupCountRole:
         return int(g.entries.size());
     case GroupHiddenRole:
         return g.hidden;
     case GroupExpandedRole:
         return g.expanded;
-    case FirstGroupRole:
-        return id == m_firstHeader;
-    case UnreadRole:
-        return false;
     default: {
-        // App name and icon come from the group's newest notification.
         const auto it = g.entries.isEmpty() ? m_entries.cend() : m_entries.constFind(g.entries.first());
-        return it == m_entries.cend() ? QVariant() : forwarded(it->values, role);
+        return it == m_entries.cend() ? QVariant() : appRole(it->values, role);
     }
     }
+}
+
+int NotificationList::headerRow(const QString &group) const
+{
+    return int(m_rows.indexOf(QLatin1Char('h') + group));
 }
 
 QAbstractItemModel *NotificationList::live() const
@@ -348,6 +400,10 @@ void NotificationList::onSourceDataChanged(QAbstractItemModel *model, const QMod
         ours.append(UnreadRole);
     }
     countUnread();
+    if (!m_rows.isEmpty()
+        && (ours.isEmpty() || ours.contains(forwardedRole(AppNameIdx)) || ours.contains(forwardedRole(AppIconIdx)) || ours.contains(forwardedRole(IconIdx)))) {
+        Q_EMIT dataChanged(index(0), index(int(m_rows.size()) - 1), {GroupNameRole, GroupIconRole});
+    }
     for (int row = 0; row < m_rows.size(); ++row) {
         const QString &id = m_rows.at(row);
         if (m_leaving.contains(id)) {
@@ -391,6 +447,46 @@ void NotificationList::setGroupLimit(int limit)
         m_groupLimit = std::max(1, limit);
         sync();
         Q_EMIT groupLimitChanged();
+    }
+}
+
+int NotificationList::space() const
+{
+    return m_space;
+}
+
+void NotificationList::setSpace(int px)
+{
+    setMetric(m_space, px);
+}
+
+int NotificationList::headerExtent() const
+{
+    return m_headerExtent;
+}
+
+void NotificationList::setHeaderExtent(int px)
+{
+    setMetric(m_headerExtent, px);
+}
+
+int NotificationList::cardExtent() const
+{
+    return m_cardExtent;
+}
+
+void NotificationList::setCardExtent(int px)
+{
+    setMetric(m_cardExtent, px);
+}
+
+void NotificationList::setMetric(int &metric, int px)
+{
+    px = std::max(0, px);
+    if (metric != px) {
+        metric = px;
+        sync();
+        Q_EMIT metricsChanged();
     }
 }
 
@@ -545,6 +641,10 @@ void NotificationList::sync()
         order.append({-it->rank, it.key()});
     }
     std::sort(order.begin(), order.end());
+    // While frozen the share stays: a close lets the next card of that group in, never one of another group.
+    if (!m_frozen) {
+        allocate(order);
+    }
 
     QList<QString> rows;
     rows.reserve(m_entries.size() + order.size());
@@ -556,8 +656,12 @@ void NotificationList::sync()
             return ca != cb ? ca > cb : a > b;
         });
         g.expanded = m_expanded.value(key);
-        const int shown = g.expanded ? int(g.entries.size()) : std::min(m_groupLimit, int(g.entries.size()));
-        g.hidden = int(g.entries.size()) - shown;
+        const int n = int(g.entries.size());
+        int shown = g.expanded ? n : std::min(n, std::max(g.alloc, m_groupLimit));
+        if (n - shown == 1) {
+            shown = n; // "+1" would save a single card
+        }
+        g.hidden = n - shown;
         rows.append(QLatin1Char('h') + key);
         rows.append(g.entries.mid(0, shown));
     }
@@ -565,6 +669,30 @@ void NotificationList::sync()
     for (const QString &id : std::as_const(restamped)) {
         if (const int row = int(m_rows.indexOf(id)); row >= 0 && !m_leaving.contains(id)) {
             Q_EMIT dataChanged(index(row), index(row));
+        }
+    }
+}
+
+void NotificationList::allocate(const QList<std::pair<qint64, QString>> &order)
+{
+    // Expanded groups are counted collapsed, so expanding one never takes cards from the others.
+    int room = m_cardExtent > 0 ? (m_space - int(order.size()) * m_headerExtent) / m_cardExtent : 0;
+    QList<Group *> groups;
+    groups.reserve(order.size());
+    for (const auto &[negRank, key] : order) {
+        Group &g = *m_groups.find(key);
+        g.alloc = std::min(m_groupLimit, int(g.entries.size()));
+        room -= g.alloc;
+        groups.append(&g);
+    }
+    for (bool grew = true; room > 0 && grew;) {
+        grew = false;
+        for (Group *g : std::as_const(groups)) {
+            if (room > 0 && g->alloc < g->entries.size()) {
+                ++g->alloc;
+                --room;
+                grew = true;
+            }
         }
     }
 }
@@ -680,12 +808,11 @@ void NotificationList::apply(const QList<QString> &wantedRows, const QHash<QStri
         }
     }
 
-    // Header roles depend on the whole group and on position.
-    for (int row = 0; row < m_rows.size(); ++row) {
-        const QString &id = m_rows.at(row);
-        if (isHeader(id) && !m_leaving.contains(id)) {
-            Q_EMIT dataChanged(index(row), index(row), {GroupCountRole, GroupHiddenRole, GroupExpandedRole, FirstGroupRole});
-        }
+    // Group roles depend on the whole group, and every row carries them; firstGroup depends on position.
+    if (!m_rows.isEmpty()) {
+        Q_EMIT dataChanged(index(0),
+                           index(int(m_rows.size()) - 1),
+                           {GroupCountRole, GroupHiddenRole, GroupExpandedRole, GroupNameRole, GroupIconRole, FirstGroupRole});
     }
     for (const QString &id : std::as_const(started)) {
         if (const int row = int(m_rows.indexOf(id)); row >= 0) {

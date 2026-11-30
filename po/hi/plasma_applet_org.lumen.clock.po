@@ -13,6 +13,14 @@ msgstr "कैलेण्डर"
 msgid "Time Zones"
 msgstr "समय क्षेत्र"
 
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Chevron.qml:15
+msgid "Show less"
+msgstr "कम दिखाएँ"
+
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Chevron.qml:15
+msgid "Show more"
+msgstr "और दिखाएँ"
+
 #: plasma/plasmoids/org.lumen.clock/contents/ui/ConfigCalendar.qml:40
 msgid "General:"
 msgstr "सामान्य:"
@@ -196,7 +204,7 @@ msgid "Show calendar"
 msgstr "कैलेंडर दिखाएँ"
 
 #: plasma/plasmoids/org.lumen.clock/contents/ui/ConfigTimeZones.qml:23
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:234
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:275
 msgid "Cancel"
 msgstr "रद्द करें"
 
@@ -300,45 +308,35 @@ msgstr "पिछला"
 msgid "All day"
 msgstr "पूरे दिन"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/GroupHeader.qml:44
+#: plasma/plasmoids/org.lumen.clock/contents/ui/GroupHeader.qml:56
 msgid "Other"
 msgstr "अन्य"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/GroupHeader.qml:57
-msgid "%1 more"
-msgid_plural "%1 more"
-msgstr[0] "%1 और"
-msgstr[1] "%1 और"
-
-#: plasma/plasmoids/org.lumen.clock/contents/ui/GroupHeader.qml:57
-msgid "Show less"
-msgstr "कम दिखाएँ"
-
-#: plasma/plasmoids/org.lumen.clock/contents/ui/GroupHeader.qml:68
+#: plasma/plasmoids/org.lumen.clock/contents/ui/GroupHeader.qml:87
 msgid "Clear group"
 msgstr "समूह साफ़ करें"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:132
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:167
 msgid "Configure"
 msgstr "विन्यस्त"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:143
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:178
 msgid "Close"
 msgstr "बंद करें"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:227
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:268
 msgid "Pause"
 msgstr "ठहरें"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:227
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:268
 msgid "Resume"
 msgstr "फिर से शुरू करें"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:260
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:301
 msgid "Reply"
 msgstr "जवाब दें"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:274
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:315
 msgid "Type a reply…"
 msgstr "जवाब लिखें…"
 

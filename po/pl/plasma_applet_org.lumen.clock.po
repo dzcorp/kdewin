@@ -13,6 +13,14 @@ msgstr "Kalendarz"
 msgid "Time Zones"
 msgstr "Strefy czasowe"
 
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Chevron.qml:15
+msgid "Show less"
+msgstr "Pokaż mniej"
+
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Chevron.qml:15
+msgid "Show more"
+msgstr "Pokaż więcej"
+
 #: plasma/plasmoids/org.lumen.clock/contents/ui/ConfigCalendar.qml:40
 msgid "General:"
 msgstr "Ogólne:"
@@ -196,7 +204,7 @@ msgid "Show calendar"
 msgstr "Pokazuj kalendarz"
 
 #: plasma/plasmoids/org.lumen.clock/contents/ui/ConfigTimeZones.qml:23
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:234
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:275
 msgid "Cancel"
 msgstr "Anuluj"
 
@@ -300,46 +308,35 @@ msgstr "Poprzedni"
 msgid "All day"
 msgstr "Cały dzień"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/GroupHeader.qml:44
+#: plasma/plasmoids/org.lumen.clock/contents/ui/GroupHeader.qml:56
 msgid "Other"
 msgstr "Inne"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/GroupHeader.qml:57
-msgid "%1 more"
-msgid_plural "%1 more"
-msgstr[0] "jeszcze %1"
-msgstr[1] "jeszcze %1"
-msgstr[2] "jeszcze %1"
-
-#: plasma/plasmoids/org.lumen.clock/contents/ui/GroupHeader.qml:57
-msgid "Show less"
-msgstr "Pokaż mniej"
-
-#: plasma/plasmoids/org.lumen.clock/contents/ui/GroupHeader.qml:68
+#: plasma/plasmoids/org.lumen.clock/contents/ui/GroupHeader.qml:87
 msgid "Clear group"
 msgstr "Wyczyść grupę"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:132
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:167
 msgid "Configure"
 msgstr "Ustawienia"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:143
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:178
 msgid "Close"
 msgstr "Zamknij"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:227
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:268
 msgid "Pause"
 msgstr "Wstrzymaj"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:227
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:268
 msgid "Resume"
 msgstr "Wznów"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:260
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:301
 msgid "Reply"
 msgstr "Odpowiedz"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:274
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:315
 msgid "Type a reply…"
 msgstr "Wpisz odpowiedź…"
 

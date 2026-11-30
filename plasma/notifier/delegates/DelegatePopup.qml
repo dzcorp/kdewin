@@ -33,6 +33,43 @@ BaseDelegate {
 
     readonly property int __firstColumn: modelInterface.urgency === NotificationManager.Notifications.CriticalUrgency ? 1 : 0
 
+    // Text taller than the toast scrolls up by itself after a pause, a line per 1.5 s (faster past 20 s in all); the
+    // toast stays up that much longer. The pointer over the toast hands scrolling to the user.
+    readonly property Flickable bodyFlick: scroll.contentItem as Flickable
+    readonly property real bodyOverflow: bodyFlick ? Math.max(0, bodyFlick.contentHeight - bodyFlick.height) : 0
+    readonly property real bodyLine: bodyLabel.implicitHeight / Math.max(1, bodyLabel.lineCount)
+    readonly property real lineTime: Math.min(1500, 20000 * bodyLine / Math.max(1, bodyOverflow))
+    readonly property int readingTime: bodyOverflow >= 1 ? scrollPause.interval + Math.round(bodyOverflow / bodyLine * lineTime) : 0
+
+    HoverHandler { id: toastHover }
+    Timer {
+        id: scrollPause
+        interval: 1500
+        running: delegateRoot.bodyOverflow >= 1 && (delegateRoot.Window.window?.visible ?? false) && !toastHover.hovered
+            && !bodyScroll.running && delegateRoot.bodyFlick.contentY < delegateRoot.bodyOverflow - 1
+        onTriggered: {
+            bodyScroll.to = delegateRoot.bodyOverflow;
+            bodyScroll.duration = (delegateRoot.bodyOverflow - delegateRoot.bodyFlick.contentY) / delegateRoot.bodyLine * delegateRoot.lineTime;
+            bodyScroll.start();
+        }
+    }
+    // Nearly even speed, so it reads like a teleprompter, with soft ends.
+    NumberAnimation {
+        id: bodyScroll
+        target: delegateRoot.bodyFlick
+        property: "contentY"
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: [0.3, 0.1, 0.7, 0.9, 1, 1]
+    }
+    Connections {
+        target: toastHover
+        function onHoveredChanged() {
+            if (toastHover.hovered) {
+                bodyScroll.stop();
+            }
+        }
+    }
+
     // Windows toast header: app icon and name, "…" and ✕; no band.
     Components.NotificationHeader {
         id: heading

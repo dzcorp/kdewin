@@ -3,14 +3,23 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.components as PlasmaComponents3
 
-// App header of a notification group: expand to show all of the app's notifications, or clear them at once.
+// App header of a notification group: show all of the app's notifications or fewer again, or clear them at once.
 Item {
     id: header
 
     required property var model
-    readonly property bool expandable: model?.groupHidden > 0 || (model?.groupExpanded ?? false)
+    readonly property bool expanded: model?.groupExpanded ?? false
+    readonly property int hidden: model?.groupHidden ?? 0
+    readonly property bool expandable: hidden > 0 || expanded
+    // Off while the pinned copy switches groups, so nothing animates on the swap.
+    property bool animated: true
+    // "+N" keeps its number while it fades out on expanding.
+    property int shownHidden: hidden
 
+    signal toggleRequested()
     signal clearRequested()
+
+    onHiddenChanged: if (hidden > 0) shownHidden = hidden
 
     // Room for the divider above every group but the first; it eases away when a group becomes first.
     property real gap: model?.firstGroup ? 0 : 9
@@ -19,6 +28,10 @@ Item {
     implicitHeight: 44 + gap
 
     HoverHandler { id: hover }
+    TapHandler {
+        enabled: header.expandable
+        onTapped: header.toggleRequested()
+    }
 
     Rectangle {
         opacity: header.gap / 9
@@ -36,33 +49,39 @@ Item {
             roundToIconSize: false
             Layout.preferredWidth: 16
             Layout.preferredHeight: 16
-            // Apps without a desktop entry only name their icon per notification.
-            source: header.model?.applicationIconName || header.model?.iconName || "dialog-information"
+            source: header.model?.groupIcon || "dialog-information"
         }
         PlasmaComponents3.Label {
             Layout.fillWidth: true
-            text: header.model?.applicationName || i18n("Other")
+            text: header.model?.groupName || i18n("Other")
             elide: Text.ElideRight
             font.pixelSize: lt.typeCaption[0]
         }
-        // Windows' "+1 notifications" chip: a standard button.
-        PlasmaComponents3.Button {
-            visible: header.expandable
-            Layout.preferredHeight: 24
-            leftPadding: 8
-            rightPadding: 8
-            topPadding: 0
-            bottomPadding: 0
+        PlasmaComponents3.Label {
+            visible: opacity > 0
+            opacity: header.hidden > 0 && !header.expanded ? 1 : 0
+            Behavior on opacity {
+                enabled: header.animated
+                NumberAnimation { duration: lt.motionFastMs }
+            }
+            text: "+" + header.shownHidden
+            color: lt.textSecondary
             font.pixelSize: lt.typeCaption[0]
-            text: header.model?.groupExpanded ? i18n("Show less") : i18np("%1 more", "%1 more", header.model?.groupHidden)
-            onClicked: center.setExpanded(header.model?.groupKey, !header.model?.groupExpanded)
         }
-        // Windows shows it while the header is hovered.
+        Chevron {
+            visible: header.expandable
+            open: header.expanded
+            animated: header.animated
+            onClicked: header.toggleRequested()
+        }
         PlasmaComponents3.ToolButton {
             Layout.preferredWidth: 24
             Layout.preferredHeight: 24
-            opacity: hover.hovered || activeFocus ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: lt.motionFasterMs } }
+            opacity: hover.hovered || activeFocus ? 1 : 0.6
+            Behavior on opacity {
+                enabled: header.animated
+                NumberAnimation { duration: lt.motionFasterMs }
+            }
             icon.name: "window-close-symbolic"
             display: PlasmaComponents3.AbstractButton.IconOnly
             text: i18n("Clear group")

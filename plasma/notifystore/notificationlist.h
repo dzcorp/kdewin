@@ -21,7 +21,12 @@ class NotificationList : public QAbstractListModel
     Q_PROPERTY(QAbstractItemModel *live READ live WRITE setLive NOTIFY liveChanged)
     Q_PROPERTY(QAbstractItemModel *earlier READ earlier WRITE setEarlier NOTIFY earlierChanged)
     Q_PROPERTY(bool frozen READ frozen WRITE setFrozen NOTIFY frozenChanged)
+    /// Notifications every group shows at least. Room left in `space` (px, a header costing `headerExtent`, a card
+    /// `cardExtent`) goes to groups that have more, a card at a time from the newest group; kept while frozen.
     Q_PROPERTY(int groupLimit READ groupLimit WRITE setGroupLimit NOTIFY groupLimitChanged)
+    Q_PROPERTY(int space READ space WRITE setSpace NOTIFY metricsChanged)
+    Q_PROPERTY(int headerExtent READ headerExtent WRITE setHeaderExtent NOTIFY metricsChanged)
+    Q_PROPERTY(int cardExtent READ cardExtent WRITE setCardExtent NOTIFY metricsChanged)
     Q_PROPERTY(int linger READ linger WRITE setLinger NOTIFY lingerChanged)
     /// Rows that are not leaving.
     Q_PROPERTY(int count READ count NOTIFY countChanged)
@@ -50,6 +55,12 @@ public:
     void setFrozen(bool frozen);
     int groupLimit() const;
     void setGroupLimit(int limit);
+    int space() const;
+    void setSpace(int px);
+    int headerExtent() const;
+    void setHeaderExtent(int px);
+    int cardExtent() const;
+    void setCardExtent(int px);
     int linger() const;
     void setLinger(int ms);
     int count() const;
@@ -57,6 +68,7 @@ public:
 
     /// The row's index in its source model, resolved now: source rows shift as notifications come and go.
     Q_INVOKABLE QModelIndex sourceIndex(int row) const;
+    Q_INVOKABLE int headerRow(const QString &group) const;
     Q_INVOKABLE void setExpanded(const QString &group, bool expanded);
     Q_INVOKABLE void collapseAll();
     /// Hides the group at once and closes its live notifications; earlier ones belong to the store.
@@ -70,6 +82,7 @@ Q_SIGNALS:
     void earlierChanged();
     void frozenChanged();
     void groupLimitChanged();
+    void metricsChanged();
     void lingerChanged();
     void countChanged();
     void unreadChanged();
@@ -89,6 +102,7 @@ private:
         bool expanded = false;
         QList<QString> entries; // newest first, excluding pending ones
         int hidden = 0;
+        int alloc = 0; // cards shown while collapsed
     };
     /// What a leaving row last showed.
     struct Leaving {
@@ -105,6 +119,9 @@ private:
     void onSourceDataChanged(QAbstractItemModel *model, const QModelIndex &tl, const QModelIndex &br, const QList<int> &roles);
     void close(const std::function<bool(const Entry &)> &match);
     void sync();
+    void allocate(const QList<std::pair<qint64, QString>> &order);
+    QVariant groupData(const Group &g, int role) const;
+    void setMetric(int &metric, int px);
     void apply(const QList<QString> &rows, const QHash<QString, Entry> &gone, const QHash<QString, Group> &oldGroups);
     Leaving snapshot(const QString &id, const QHash<QString, Entry> &gone, const QHash<QString, Group> &oldGroups) const;
     QList<QVariant> read(int source, const QModelIndex &idx) const;
@@ -128,6 +145,9 @@ private:
     QTimer m_closeTimeout; // a close that did nothing brings its rows back
     bool m_frozen = false;
     int m_groupLimit = 3;
+    int m_space = 0;
+    int m_headerExtent = 0;
+    int m_cardExtent = 0;
     int m_linger = 0;
     int m_count = 0;
     int m_unread = 0;

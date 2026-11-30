@@ -159,7 +159,7 @@ NotificationsApplet.NotificationWindow {
 
             Timer {
                 id: timer
-                interval: notificationPopup.effectiveTimeout
+                interval: notificationPopup.effectiveTimeout > 0 ? notificationPopup.effectiveTimeout + notificationItem.readingTime : notificationPopup.effectiveTimeout
                 running: {
                     if (!notificationPopup.visible) {
                         return false;
