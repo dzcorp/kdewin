@@ -4,7 +4,7 @@
 # only list upstream changes for review. `version_files` get the old version string replaced.
 
 [plasma]
-version = "6.8.3"
+version = "6.8.4"
 arch = "plasma-workspace"
 releases = "https://download.kde.org/stable/plasma/"
 url = "https://download.kde.org/stable/plasma/{v}/{pkg}-{v}.tar.xz"
