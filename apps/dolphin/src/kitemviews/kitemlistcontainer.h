@@ -53,6 +53,7 @@ protected:
     void wheelEvent(QWheelEvent *event) override;
     void focusInEvent(QFocusEvent *event) override;
     void focusOutEvent(QFocusEvent *event) override;
+    void changeEvent(QEvent *event) override;
 
 private Q_SLOTS:
     void slotScrollOrientationChanged(Qt::Orientation current, Qt::Orientation previous);
@@ -61,11 +62,18 @@ private Q_SLOTS:
     void scrollTo(qreal offset);
     void updateScrollOffsetScrollBar();
     void updateItemOffsetScrollBar();
+    void applyPendingScrollBarUpdates();
     void stopScroller();
 
 private:
     void updateGeometries();
     void updateSmoothScrollers(Qt::Orientation orientation);
+
+    /**
+     * Gives the text of the view the window text color, for a view without a frame and
+     * without a background of its own.
+     */
+    void updateFramelessPalette();
 
     /**
      * Helper method for updateScrollOffsetScrollBar(). Updates the scrollbar-policy
@@ -76,9 +84,16 @@ private:
 
 private:
     KItemListController *m_controller;
+    bool m_enabledFrame = true;
 
     KItemListSmoothScroller *m_horizontalSmoothScroller;
     KItemListSmoothScroller *m_verticalSmoothScroller;
+
+    // An update which arrived while a scroller was animating and has still to be made. The
+    // scrollbars are left alone until the animation ends, so that a view which is on its way
+    // somewhere is not stopped, but what the view has become still has to reach them.
+    bool m_scrollOffsetScrollBarUpdatePending = false;
+    bool m_itemOffsetScrollBarUpdatePending = false;
     QScroller *m_scroller;
 };
 

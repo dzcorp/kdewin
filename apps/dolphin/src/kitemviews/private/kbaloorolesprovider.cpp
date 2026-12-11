@@ -32,38 +32,39 @@ QString tagsFromValues(const QStringList &values)
     return alphabeticalOrderTags.join(QLatin1String(", "));
 }
 
-    using Property = KFileMetaData::Property::Property;
-    // Mapping from the KFM::Property to the KFileItemModel roles.
-    const QHash<Property, QByteArray> propertyRoleMap() {
-        static const auto map = QHash<Property, QByteArray>{
-            {Property::Rating, QByteArrayLiteral("rating")},
-            {Property::Comment, QByteArrayLiteral("comment")},
-            {Property::Title, QByteArrayLiteral("title")},
-            {Property::Author, QByteArrayLiteral("author")},
-            {Property::Publisher, QByteArrayLiteral("publisher")},
-            {Property::PageCount, QByteArrayLiteral("pageCount")},
-            {Property::WordCount, QByteArrayLiteral("wordCount")},
-            {Property::LineCount, QByteArrayLiteral("lineCount")},
-            {Property::Width, QByteArrayLiteral("width")},
-            {Property::Height, QByteArrayLiteral("height")},
-            {Property::ImageDateTime, QByteArrayLiteral("imageDateTime")},
-            {Property::ImageOrientation, QByteArrayLiteral("orientation")},
-            {Property::Artist, QByteArrayLiteral("artist")},
-            {Property::Genre, QByteArrayLiteral("genre")},
-            {Property::Album, QByteArrayLiteral("album")},
-            {Property::Duration, QByteArrayLiteral("duration")},
-            {Property::BitRate, QByteArrayLiteral("bitrate")},
-            {Property::AspectRatio, QByteArrayLiteral("aspectRatio")},
-            {Property::FrameRate, QByteArrayLiteral("frameRate")},
-            {Property::ReleaseYear, QByteArrayLiteral("releaseYear")},
-            {Property::TrackNumber, QByteArrayLiteral("track")},
-            {Property::AudioCodec, QByteArrayLiteral("audioCodec")},
-            {Property::VideoCodec, QByteArrayLiteral("videoCodec")},
-            {Property::PixelFormat, QByteArrayLiteral("pixelFormat")},
-            {Property::ColorSpace, QByteArrayLiteral("colorSpace")},
-        };
-        return map;
-    }
+using Property = KFileMetaData::Property::Property;
+// Mapping from the KFM::Property to the KFileItemModel roles.
+const QHash<Property, QByteArray> propertyRoleMap()
+{
+    static const auto map = QHash<Property, QByteArray>{
+        {Property::Rating, QByteArrayLiteral("rating")},
+        {Property::Comment, QByteArrayLiteral("comment")},
+        {Property::Title, QByteArrayLiteral("title")},
+        {Property::Author, QByteArrayLiteral("author")},
+        {Property::Publisher, QByteArrayLiteral("publisher")},
+        {Property::PageCount, QByteArrayLiteral("pageCount")},
+        {Property::WordCount, QByteArrayLiteral("wordCount")},
+        {Property::LineCount, QByteArrayLiteral("lineCount")},
+        {Property::Width, QByteArrayLiteral("width")},
+        {Property::Height, QByteArrayLiteral("height")},
+        {Property::ImageDateTime, QByteArrayLiteral("imageDateTime")},
+        {Property::ImageOrientation, QByteArrayLiteral("orientation")},
+        {Property::Artist, QByteArrayLiteral("artist")},
+        {Property::Genre, QByteArrayLiteral("genre")},
+        {Property::Album, QByteArrayLiteral("album")},
+        {Property::Duration, QByteArrayLiteral("duration")},
+        {Property::BitRate, QByteArrayLiteral("bitrate")},
+        {Property::AspectRatio, QByteArrayLiteral("aspectRatio")},
+        {Property::FrameRate, QByteArrayLiteral("frameRate")},
+        {Property::ReleaseYear, QByteArrayLiteral("releaseYear")},
+        {Property::TrackNumber, QByteArrayLiteral("track")},
+        {Property::AudioCodec, QByteArrayLiteral("audioCodec")},
+        {Property::VideoCodec, QByteArrayLiteral("videoCodec")},
+        {Property::PixelFormat, QByteArrayLiteral("pixelFormat")},
+        {Property::ColorSpace, QByteArrayLiteral("colorSpace")},
+    };
+    return map;
+}
 }
 
 struct KBalooRolesProviderSingleton {
@@ -85,9 +86,9 @@ QSet<QByteArray> KBalooRolesProvider::roles() const
     return m_roles;
 }
 
-QHash<QByteArray, QVariant> KBalooRolesProvider::roleValues(const Baloo::File &file, const QSet<QByteArray> &roles) const
+SmallHash KBalooRolesProvider::roleValues(const Baloo::File &file, const QSet<QByteArray> &roles) const
 {
-    QHash<QByteArray, QVariant> values;
+    SmallHash values;
 
     using entry = std::pair<const KFileMetaData::Property::Property &, const QVariant &>;
 
@@ -120,6 +121,8 @@ QHash<QByteArray, QVariant> KBalooRolesProvider::roleValues(const Baloo::File &f
             if (propertyInfo.valueType() == QMetaType::Type::QDateTime) {
                 // Let dolphin format later Dates
                 values.insert(role, (*rangeBegin).second);
+            } else if (key == Property::Rating) {
+                values.insert(role, (*rangeBegin).second.toInt());
             } else {
                 values.insert(role, propertyInfo.formatAsDisplayString((*rangeBegin).second));
             }
@@ -164,7 +167,7 @@ QHash<QByteArray, QVariant> KBalooRolesProvider::roleValues(const Baloo::File &f
         values.insert("tags", tagsFromValues(md.tags()));
     }
     if (attributes & KFileMetaData::UserMetaData::Rating) {
-        values.insert("rating", QString::number(md.rating()));
+        values.insert("rating", md.rating());
     }
     if (attributes & KFileMetaData::UserMetaData::Comment) {
         values.insert("comment", md.userComment());

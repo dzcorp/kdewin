@@ -402,6 +402,9 @@ private Q_SLOTS:
      */
     void popoutSplitView();
 
+    /** Moves both views from split view to separate cards and disables split view. */
+    void moveSplitViewToTabs();
+
     /** Dedicated action to open the stash:/ ioslave in split view. */
     void toggleSplitStash();
 
@@ -666,10 +669,10 @@ private Q_SLOTS:
     void slotAboutToShowBackPopupMenu();
 
     /**
-      * This slot is used by the Back Popup Menu to go back to a specific
-      * history index. The QAction::data will carry an int with the index
-      * to go to.
-      */
+     * This slot is used by the Back Popup Menu to go back to a specific
+     * history index. The QAction::data will carry an int with the index
+     * to go to.
+     */
     void slotGoBack(QAction *action);
 
     /**
@@ -684,10 +687,10 @@ private Q_SLOTS:
     void slotAboutToShowForwardPopupMenu();
 
     /**
-      * This slot is used by the Forward Popup Menu to go forward to a specific
-      * history index. The QAction::data will carry an int with the index
-      * to go to.
-      */
+     * This slot is used by the Forward Popup Menu to go forward to a specific
+     * history index. The QAction::data will carry an int with the index
+     * to go to.
+     */
     void slotGoForward(QAction *action);
 
     /**
@@ -717,7 +720,8 @@ private:
     void setupDockWidgets();
 
     /**
-     * Initializes or re-initializes the KFileItemActions instance.
+     * Initializes or re-initializes the KFileItemActions instance. Deferred while a
+     * context menu is holding on to the current instance, see openContextMenu().
      */
     void setupFileItemActions();
 
@@ -826,6 +830,8 @@ private:
     QMenu m_searchTools;
     KConfigWatcher::Ptr m_serviceMenuConfigWatcher;
     KFileItemActions *m_fileItemActions = nullptr;
+    bool m_contextMenuOpen = false;
+    bool m_fileItemActionsSetupPending = false;
     ServiceMenuShortcutManager *m_serviceMenuShortcutManager = nullptr;
 
     QTimer *m_sessionSaveTimer;

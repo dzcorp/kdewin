@@ -49,6 +49,42 @@
 #endif
 #include <iostream>
 
+#ifdef Q_OS_MACOS
+#include <QFileInfo>
+#include <QFileOpenEvent>
+#include <QPointer>
+
+// macOS sends "open folder" and "reveal file" requests as Apple Events, which Qt delivers as QFileOpenEvent.
+class FileOpenEventFilter : public QObject
+{
+public:
+    explicit FileOpenEventFilter(DolphinMainWindow *window)
+        : m_window(window)
+    {
+    }
+
+    bool eventFilter(QObject *watched, QEvent *event) override
+    {
+        if (event->type() != QEvent::FileOpen || !m_window) {
+            return QObject::eventFilter(watched, event);
+        }
+        const QUrl url = static_cast<QFileOpenEvent *>(event)->url();
+        if (QFileInfo(url.toLocalFile()).isDir()) {
+            m_window->openDirectories({url}, false);
+        } else {
+            m_window->openFiles({url}, false);
+        }
+        m_window->show();
+        m_window->raise();
+        m_window->QWidget::activateWindow(); // DolphinMainWindow::activateWindow(token) hides this overload
+        return true;
+    }
+
+private:
+    QPointer<DolphinMainWindow> m_window;
+};
+#endif
+
 constexpr auto dolphinTranslationDomain{"dolphin"};
 
 int main(int argc, char **argv)
@@ -93,12 +129,22 @@ int main(int argc, char **argv)
 
     KLocalizedString::setApplicationDomain(dolphinTranslationDomain);
 
+<<<<<<< lumen
     KAboutData aboutData(QStringLiteral("dolphin"),
                          Lumen::explorerName(),
                          QStringLiteral(DOLPHIN_VERSION_STRING),
                          i18nc("@title", "File Manager"),
                          KAboutLicense::GPL,
                          i18nc("@info:credit", "© 2006–2025 The Dolphin Developers"));
+=======
+    KAboutData aboutData(
+        QStringLiteral("dolphin"),
+        i18n("Dolphin"),
+        QStringLiteral(DOLPHIN_VERSION_STRING),
+        i18nc("@title", "File Manager"),
+        KAboutLicense::GPL,
+        i18nc("@info:credit", "© 2006–%1 The Dolphin Developers", QStringLiteral("2026"))); // years term not localized, pass as string, not int
+>>>>>>> dolphin-26.12.0
     aboutData.setHomepage(QStringLiteral("https://apps.kde.org/dolphin"));
     aboutData.addAuthor(i18nc("@info:credit", "Felix Ernst"),
                         i18nc("@info:credit", "Maintainer (since 2021) and developer"),
@@ -126,6 +172,7 @@ int main(int argc, char **argv)
     aboutData.addAuthor(i18nc("@info:credit", "Holger Freyther"), i18nc("@info:credit", "Developer"), QStringLiteral("freyther@gmx.net"));
     aboutData.addAuthor(i18nc("@info:credit", "Max Blazejak"), i18nc("@info:credit", "Developer"), QStringLiteral("m43ksrocks@gmail.com"));
     aboutData.addAuthor(i18nc("@info:credit", "Michael Austin"), i18nc("@info:credit", "Documentation"), QStringLiteral("tuxedup@users.sourceforge.net"));
+    aboutData.addAuthor(i18nc("@info:credit", "Yuma Kakei"), i18nc("@info:credit", "Documentation"), QStringLiteral("yumasansansan@gmail.com"));
 
     KAboutData::setApplicationData(aboutData);
     KCrash::initialize();
@@ -240,12 +287,18 @@ int main(int argc, char **argv)
     }
 
     // Only restore session if:
-    // 1. The "remember state" setting is enabled or session restoration after
+    // 1. Not explicitly opening a new instance
+    // 2. The "remember state" setting is enabled or session restoration after
     //    reboot is in use
-    // 2. This is the first instance or restoring multiple instances with 
+    // 3. This is the first instance or restoring multiple instances with
     //    session restoration after reboot enabled
+<<<<<<< lumen
     // 3. There is a session available to restore
     if (app.isSessionRestored() || ThisPc::restoresSession()) {
+=======
+    // 4. There is a session available to restore
+    if (app.isSessionRestored() || (!parser.isSet(QStringLiteral("new-window")) && GeneralSettings::rememberOpenedTabs())) {
+>>>>>>> dolphin-26.12.0
         // Get saved state data for the last-closed Dolphin instance
         const QString serviceName = QStringLiteral("org.kde.dolphin-%1").arg(QCoreApplication::applicationPid());
         const auto instancesCount = Dolphin::dolphinGuiInstances(serviceName).size();
@@ -269,10 +322,18 @@ int main(int argc, char **argv)
     } else if (splitView) {
         // if split mode is set by default and we do not restore last session view
         // we need to call it to properly activate dolphin view
-        mainWindow->openDirectories(urls, splitView);
+        if (openFiles) {
+            mainWindow->openFiles(urls, splitView);
+        } else {
+            mainWindow->openDirectories(urls, splitView);
+        }
     }
 
     mainWindow->setSessionAutoSaveEnabled(ThisPc::restoresSession());
+
+#ifdef Q_OS_MACOS
+    app.installEventFilter(new FileOpenEventFilter(mainWindow));
+#endif
 
     if (adminWorkerInfoWanted) {
         Admin::guideUserTowardsUsingAdminWorker();

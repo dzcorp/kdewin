@@ -11,8 +11,12 @@
 #include "kitemlistview.h"
 #include "private/kitemlistselectiontoggle.h"
 
+<<<<<<< lumen
 #include "lumencolor.h"
 
+=======
+#include <KColorUtils>
+>>>>>>> dolphin-26.12.0
 #include <KConfigGroup>
 #include <KSharedConfig>
 
@@ -77,7 +81,7 @@ int KItemListWidget::index() const
     return m_index;
 }
 
-void KItemListWidget::setData(const QHash<QByteArray, QVariant> &data, const QSet<QByteArray> &roles)
+void KItemListWidget::setData(const SmallHash &data, const QSet<QByteArray> &roles)
 {
     clearHoverCache();
     if (roles.isEmpty()) {
@@ -92,7 +96,7 @@ void KItemListWidget::setData(const QHash<QByteArray, QVariant> &data, const QSe
     update();
 }
 
-QHash<QByteArray, QVariant> KItemListWidget::data() const
+SmallHash KItemListWidget::data() const
 {
     return m_data;
 }
@@ -140,8 +144,8 @@ void KItemListWidget::paint(QPainter *painter, const QStyleOptionGraphicsItem *o
             m_hoverCache->fill(Qt::transparent);
 
             QPainter pixmapPainter(m_hoverCache);
-            const QStyle::State activeState(isActiveWindow() && widget->hasFocus() ? QStyle::State_Active | QStyle::State_Enabled : 0);
-            drawItemStyleOption(&pixmapPainter, widget, activeState | selectedState | QStyle::State_MouseOver | QStyle::State_Item);
+            const QStyle::State activeState(isActiveWindow() && widget->hasFocus() ? QStyle::State_Active : 0);
+            drawItemStyleOption(&pixmapPainter, widget, activeState | selectedState | QStyle::State_Enabled | QStyle::State_MouseOver | QStyle::State_Item);
         }
 
         const qreal opacity = painter->opacity();
@@ -460,7 +464,7 @@ void KItemListWidget::startActivateSoonAnimation(int timeUntilActivation)
     Q_UNUSED(timeUntilActivation)
 }
 
-void KItemListWidget::dataChanged(const QHash<QByteArray, QVariant> &current, const QSet<QByteArray> &roles)
+void KItemListWidget::dataChanged(const SmallHash &current, const QSet<QByteArray> &roles)
 {
     Q_UNUSED(current)
     Q_UNUSED(roles)
@@ -640,6 +644,9 @@ void KItemListWidget::drawItemStyleOption(QPainter *painter, QWidget *widget, QS
     viewItemOption.showDecorationSelected = true;
     viewItemOption.rect = selectionRectFull().toRect();
     const bool current = m_current && styleState & QStyle::State_Active;
+    const bool neutralSelection = m_selected && m_styleOption.neutralInactiveSelection && !widget->hasFocus();
+    const QColor neutralColor =
+        KColorUtils::mix(m_styleOption.palette.color(QPalette::Base), m_styleOption.palette.color(QPalette::Text), m_hovered ? 0.24 : 0.18);
 
     if (isLumenStyle(style())) {
         // File Explorer: flat fills; the selection greys out while the view has no focus.
@@ -660,6 +667,8 @@ void KItemListWidget::drawItemStyleOption(QPainter *painter, QWidget *widget, QS
         backgroundColor.setAlphaF(0.0);
         if (m_clickHighlighted) {
             backgroundColor.setAlphaF(1.0);
+        } else if (neutralSelection) {
+            backgroundColor = neutralColor;
         } else {
             if (m_selected && m_hovered) {
                 backgroundColor.setAlphaF(0.40);
@@ -688,11 +697,20 @@ void KItemListWidget::drawItemStyleOption(QPainter *painter, QWidget *widget, QS
             pen.setCosmetic(true);
             painter->strokePath(path, pen);
         }
+<<<<<<< lumen
     }
     if (style()->name() != QStringLiteral("breeze")) {
         if (!isLumenStyle(style())) {
             style()->drawPrimitive(QStyle::PE_PanelItemViewItem, &viewItemOption, painter, widget);
         }
+=======
+    } else {
+        if (neutralSelection) {
+            viewItemOption.palette.setColor(QPalette::Inactive, QPalette::Highlight, neutralColor);
+            viewItemOption.palette.setColor(QPalette::Inactive, QPalette::HighlightedText, m_styleOption.palette.color(QPalette::Text));
+        }
+        style()->drawPrimitive(QStyle::PE_PanelItemViewItem, &viewItemOption, painter, widget);
+>>>>>>> dolphin-26.12.0
 
         // Focus decoration
         if (current) {
@@ -703,7 +721,7 @@ void KItemListWidget::drawItemStyleOption(QPainter *painter, QWidget *widget, QS
                 focusRectOption.state = QStyle::State_HasFocus | QStyle::State_Selected;
             }
             if (m_hovered) {
-                 focusRectOption.state |= QStyle::State_MouseOver;
+                focusRectOption.state |= QStyle::State_MouseOver;
             }
             focusRectOption.rect = viewItemOption.rect;
             style()->drawPrimitive(QStyle::PE_FrameFocusRect, &focusRectOption, painter, widget);

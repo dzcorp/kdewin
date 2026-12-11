@@ -6,6 +6,7 @@
 
 #include "pixmapviewer.h"
 
+#include <KIconEffect>
 #include <KIconLoader>
 
 #include <QImageReader>
@@ -34,6 +35,7 @@ void PixmapViewer::setPixmap(const QPixmap &pixmap)
     }
 
     m_pixmap = pixmap;
+    m_outdated = false;
 
     // Avoid flicker with static pixmap if an animated image is running
     if (m_animatedImage && m_animatedImage->state() == QMovie::Running) {
@@ -49,6 +51,23 @@ void PixmapViewer::setPixmap(const QPixmap &pixmap)
             m_animatedImage->start();
         }
     }
+}
+
+void PixmapViewer::markOutdated()
+{
+    if (m_outdated || m_pixmap.isNull()) {
+        return;
+    }
+
+    // Cannot safely dim animations this way
+    if (m_animatedImage && m_animatedImage->state() == QMovie::Running) {
+        return;
+    }
+
+    KIconEffect::toDisabled(m_pixmap);
+
+    m_outdated = true;
+    update();
 }
 
 void PixmapViewer::setSizeHint(const QSize &size)
@@ -95,9 +114,24 @@ void PixmapViewer::paintEvent(QPaintEvent *event)
 
     QPainter painter(this);
 
-    if (!m_pixmap.isNull()) {
-        style()->drawItemPixmap(&painter, rect(), Qt::AlignCenter, m_pixmap);
+    if (m_pixmap.isNull()) {
+        return;
     }
+
+    // A pixmap made for a wider panel is drawn to fit the one it is in, rather than being cut off by it.
+    const QSizeF shown = m_pixmap.deviceIndependentSize();
+    if (shown.width() > width() || shown.height() > height()) {
+        if (m_scaledFrom != m_pixmap.cacheKey() || m_scaledFor != size()) {
+            m_scaled = m_pixmap.scaled(size() * m_pixmap.devicePixelRatio(), Qt::KeepAspectRatio, Qt::SmoothTransformation);
+            m_scaled.setDevicePixelRatio(m_pixmap.devicePixelRatio());
+            m_scaledFrom = m_pixmap.cacheKey();
+            m_scaledFor = size();
+        }
+        style()->drawItemPixmap(&painter, rect(), Qt::AlignCenter, m_scaled);
+        return;
+    }
+
+    style()->drawItemPixmap(&painter, rect(), Qt::AlignCenter, m_pixmap);
 }
 
 void PixmapViewer::updateAnimatedImageFrame()
@@ -105,6 +139,7 @@ void PixmapViewer::updateAnimatedImageFrame()
     Q_ASSERT(m_animatedImage);
 
     m_pixmap = m_animatedImage->currentPixmap();
+    m_outdated = false;
     const auto physicalSize = m_sizeHint * devicePixelRatio();
     if (m_pixmap.width() > physicalSize.width() || m_pixmap.height() > physicalSize.height()) {
         m_pixmap = m_pixmap.scaled(physicalSize, Qt::KeepAspectRatio);

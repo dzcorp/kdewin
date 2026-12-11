@@ -1,6 +1,10 @@
 <?xml version="1.0"?>
 <!DOCTYPE gui SYSTEM "kpartgui.dtd">
+<<<<<<< lumen
 <gui name="dolphin" version="51">
+=======
+<gui name="dolphin" version="50">
+>>>>>>> dolphin-26.12.0
     <MenuBar>
         <Menu name="file">
             <Action name="new_menu" />
@@ -52,6 +56,7 @@
             <Action name="view_properties" />
             <Separator/>
             <Action name="split_view_menu" />
+            <Action name="move_to_tabs_split_view" />
             <Action name="popout_split_view" />
             <Action name="focus_inactive_split_view" />
             <Action name="split_stash" />
@@ -142,6 +147,7 @@
         <Action priority="0" name="icons"/>
         <Action priority="0" name="compact"/>
         <Action priority="0" name="details"/>
+        <Action priority="0" name="columns"/>
         <Action priority="0" name="view_mode" />
         <Action priority="0" name="view_zoom_in"/>
         <Action priority="0" name="view_zoom_reset"/>

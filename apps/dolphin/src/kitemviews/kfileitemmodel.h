@@ -10,6 +10,7 @@
 #include "dolphin_export.h"
 #include "kitemviews/kitemmodelbase.h"
 #include "kitemviews/private/kfileitemmodelfilter.h"
+#include "smallhash.h"
 
 #include <KFileItem>
 #include <KLazyLocalizedString>
@@ -18,6 +19,7 @@
 #include <QHash>
 #include <QSet>
 #include <QUrl>
+#include <QVariant>
 
 #include <functional>
 
@@ -77,8 +79,9 @@ public:
     void cancelDirectoryLoading();
 
     int count() const override;
-    QHash<QByteArray, QVariant> data(int index) const override;
-    bool setData(int index, const QHash<QByteArray, QVariant> &values) override;
+    SmallHash data(int index) const override;
+    QUrl url(int index) const override;
+    bool setData(int index, const SmallHash &values) override;
 
     /**
      * Sets a separate sorting with directories first (true) or a mixed
@@ -105,7 +108,7 @@ public:
 
     QMimeData *createMimeData(const KItemSet &indexes) const override;
 
-    int indexForKeyboardSearch(const QString &text, int startFromIndex = 0) const override;
+    int indexForKeyboardSearch(const QString &text, int startFromIndex = 0, bool searchBackwards = false) const override;
 
     bool supportsDropping(int index) const override;
 
@@ -210,6 +213,13 @@ public:
      */
     static QList<RoleInfo> rolesInformation();
 
+    /**
+     * @return A sentence for the user that says why the File Search index has no values for the roles
+     *         with requiresIndexer set, for the items of \a folder. It is empty when the index has them.
+     *         Only a local \a folder is checked against the folders that File Search indexes.
+     */
+    static QString indexerUnavailableReason(const QUrl &folder);
+
     /** set to true to hide application/x-trash files */
     void setShowTrashMime(bool show);
 
@@ -253,6 +263,14 @@ Q_SIGNALS:
      * that the last sortProgress-signal contains 100 as value.
      */
     void directorySortingProgress(int percent);
+
+    /**
+     * Emitted once sorting has fully settled after a sort-relevant change and no
+     * further resort is pending, even when no item moved. At this point the item
+     * order is final, so a consumer can react exactly once and does not need a
+     * timeout to know that nothing more is coming.
+     */
+    void sortingFinished();
 
     /**
      * Is emitted if an information message (e.g. "Connecting to host...")
@@ -373,7 +391,7 @@ private:
 
     struct ItemData {
         KFileItem item;
-        QHash<QByteArray, QVariant> values;
+        SmallHash values;
         ItemData *parent;
     };
 
@@ -429,7 +447,7 @@ private:
      */
     QByteArray roleForType(RoleType roleType) const;
 
-    QHash<QByteArray, QVariant> retrieveData(const KFileItem &item, const ItemData *parent) const;
+    SmallHash retrieveData(const KFileItem &item, const ItemData *parent) const;
 
     /**
      * @return True if role values benefit from natural or case insensitive sorting.
@@ -594,6 +612,7 @@ private:
     friend class KFileItemModelTest; // For unit testing
     friend class KFileItemModelBenchmark; // For unit testing
     friend class KFileItemListViewTest; // For unit testing
+    friend class KItemListContainerTest; // For unit testing
     friend class DolphinPart; // Accesses m_dirLister
 };
 

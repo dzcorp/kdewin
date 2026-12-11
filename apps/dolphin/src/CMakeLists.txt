@@ -77,6 +77,8 @@ target_sources(dolphinprivate PRIVATE
     settings/viewpropertiesdialog.cpp
     settings/viewpropsprogressinfo.cpp
     selectionmode/actiontexthelper.cpp
+    views/dolphincolumnpane.cpp
+    views/dolphincolumnsview.cpp
     views/dolphinfileitemlistwidget.cpp
     views/dolphinitemlistview.cpp
     views/dolphinnewfilemenuobserver.cpp
@@ -131,6 +133,8 @@ target_sources(dolphinprivate PRIVATE
     settings/viewpropertiesdialog.h
     settings/viewpropsprogressinfo.h
     selectionmode/actiontexthelper.h
+    views/dolphincolumnpane.h
+    views/dolphincolumnsview.h
     views/dolphinfileitemlistwidget.h
     views/dolphinitemlistview.h
     views/dolphinnewfilemenuobserver.h
@@ -169,6 +173,7 @@ if(HAVE_BALOO)
 endif()
 
 kconfig_add_kcfg_files(dolphinprivate
+    settings/dolphin_columnsmodesettings.kcfgc
     settings/dolphin_compactmodesettings.kcfgc
     settings/dolphin_directoryviewpropertysettings.kcfgc
     settings/dolphin_detailsmodesettings.kcfgc
@@ -218,6 +223,15 @@ if(HAVE_BALOO)
     )
 endif()
 
+<<<<<<< lumen
+=======
+set_target_properties(dolphinprivate PROPERTIES
+    VERSION ${DOLPHINPRIVATE_VERSION}
+    SOVERSION ${DOLPHINPRIVATE_SOVERSION}
+)
+
+install(TARGETS dolphinprivate ${KDE_INSTALL_TARGETS_DEFAULT_ARGS} LIBRARY NAMELINK_SKIP)
+>>>>>>> dolphin-26.12.0
 
 ##########################################
 
@@ -292,6 +306,7 @@ target_sources(dolphinstatic PRIVATE
     settings/interface/statusandlocationbarssettingspage.cpp
     settings/interface/confirmationssettingspage.cpp
     settings/interface/interfacesettingspage.cpp
+    settings/interface/panelsettingspage.cpp
     settings/interface/previewssettingspage.cpp
     settings/dolphinsettingsdialog.cpp
     settings/contextmenu/contextmenusettingspage.cpp
@@ -362,6 +377,7 @@ target_sources(dolphinstatic PRIVATE
     settings/interface/statusandlocationbarssettingspage.h
     settings/interface/confirmationssettingspage.h
     settings/interface/interfacesettingspage.h
+    settings/interface/panelsettingspage.h
     settings/interface/previewssettingspage.h
     settings/dolphinsettingsdialog.h
     settings/contextmenu/contextmenusettingspage.h
@@ -391,12 +407,10 @@ if(HAVE_BALOO)
         panels/information/informationpanelcontent.cpp
         panels/information/pixmapviewer.cpp
         panels/information/mediawidget.cpp
-        settings/interface/panelsettingspage.cpp
         panels/information/informationpanel.h
         panels/information/informationpanelcontent.h
         panels/information/pixmapviewer.h
         panels/information/mediawidget.h
-        settings/interface/panelsettingspage.h
     )
 
     kconfig_add_kcfg_files(dolphinstatic
@@ -502,7 +516,142 @@ install(TARGETS dolphin DESTINATION ${LUMEN_DOLPHIN_BINDIR})
 # File Explorer's name in every language over the stock launcher (/usr/local/share precedes /usr/share); `lumen i18n` writes it.
 install(FILES lumen/org.kde.dolphin.desktop DESTINATION ${LUMEN_DOLPHIN_APPDIR})
 
+<<<<<<< lumen
 # This PC: the thispc:/ worker lists the drives (address bar menus, file dialogs); Dolphin draws the page itself.
 kcoreaddons_add_plugin(kio_thispc SOURCES lumen/thispcworker.cpp INSTALL_NAMESPACE "kf6/kio")
 target_link_libraries(kio_thispc KF6::KIOCore KF6::I18n KF6::Solid)
+=======
+generate_and_install_dbus_interface(
+    dolphin
+    dbusinterface.h
+    org.freedesktop.FileManager1.xml
+    OPTIONS -a
+)
+
+install(TARGETS dolphin ${KDE_INSTALL_TARGETS_DEFAULT_ARGS})
+
+##########################################
+
+if(NOT WIN32)
+    # The settings are still accessible from the hamburger menu
+    add_library(kcm_dolphinviewmodes MODULE)
+    add_library(kcm_dolphingeneral MODULE)
+    target_compile_definitions(kcm_dolphingeneral PUBLIC IS_KCM)
+
+    target_sources(kcm_dolphinviewmodes PRIVATE
+        settings/kcm/kcmdolphinviewmodes.cpp
+        settings/viewmodes/dolphinfontrequester.cpp
+        settings/viewmodes/viewmodesettings.cpp
+        settings/viewmodes/viewsettingstab.cpp
+        settings/settingspagebase.cpp
+        views/zoomlevelinfo.cpp
+        settings/kcm/kcmdolphinviewmodes.h
+        settings/viewmodes/dolphinfontrequester.h
+        settings/viewmodes/viewmodesettings.h
+        settings/viewmodes/viewsettingstab.h
+        views/zoomlevelinfo.h)
+
+    target_sources(kcm_dolphingeneral PRIVATE
+        settings/kcm/kcmdolphingeneral.cpp
+        settings/interface/folderstabssettingspage.cpp
+        settings/interface/statusandlocationbarssettingspage.cpp
+        settings/interface/previewssettingspage.cpp
+        settings/interface/confirmationssettingspage.cpp
+        settings/settingspagebase.cpp
+        settings/servicemodel.cpp
+        dolphin_generalsettings.cpp
+        dolphindebug.cpp
+        dolphinmainwindowinterface.cpp
+        views/viewproperties.cpp
+        dolphin_directoryviewpropertysettings.cpp
+        global.cpp
+        settings/kcm/kcmdolphingeneral.h
+        settings/interface/folderstabssettingspage.h
+        settings/interface/statusandlocationbarssettingspage.h
+        settings/interface/previewssettingspage.h
+        settings/interface/confirmationssettingspage.h
+        settings/settingspagebase.h
+        settings/servicemodel.h
+        dolphin_generalsettings.h
+        dolphindebug.h
+        dolphinmainwindowinterface.h
+        views/viewproperties.h
+        dolphin_directoryviewpropertysettings.h
+        global.h
+    )
+
+    target_link_libraries(kcm_dolphinviewmodes dolphinprivate)
+    target_link_libraries(kcm_dolphingeneral dolphinprivate)
+
+    install( FILES org.kde.dolphin.appdata.xml DESTINATION ${KDE_INSTALL_METAINFODIR} )
+
+    install(TARGETS kcm_dolphinviewmodes DESTINATION ${KDE_INSTALL_PLUGINDIR}/dolphin/kcms )
+    install(TARGETS kcm_dolphingeneral DESTINATION ${KDE_INSTALL_PLUGINDIR}/dolphin/kcms )
+endif()
+
+if(NOT WIN32)
+    add_subdirectory(settings/contextmenu/servicemenuinstaller)
+    install( FILES settings/contextmenu/servicemenu.knsrc DESTINATION ${KDE_INSTALL_KNSRCDIR} )
+endif()
+
+########### install files ###############
+
+install( PROGRAMS org.kde.dolphin.desktop DESTINATION ${KDE_INSTALL_APPDIR} )
+
+install( DIRECTORY DESTINATION "${KDE_INSTALL_FULL_DATAROOTDIR}/kglobalaccel" )
+
+install(
+    CODE "execute_process(COMMAND \"${CMAKE_COMMAND}\" -E create_symlink \"${KDE_INSTALL_FULL_APPDIR}/org.kde.dolphin.desktop\" \"\$ENV{DESTDIR}${KDE_INSTALL_FULL_DATAROOTDIR}/kglobalaccel/org.kde.dolphin.desktop\")"
+)
+
+install( FILES settings/dolphin_directoryviewpropertysettings.kcfg
+               settings/dolphin_generalsettings.kcfg
+               settings/dolphin_contextmenusettings.kcfg
+               settings/dolphin_columnsmodesettings.kcfg
+               settings/dolphin_compactmodesettings.kcfg
+               settings/dolphin_iconsmodesettings.kcfg
+               settings/dolphin_detailsmodesettings.kcfg
+               settings/dolphin_versioncontrolsettings.kcfg
+         DESTINATION ${KDE_INSTALL_KCFGDIR} )
+
+install( FILES settings/dolphin_detailsmodesettings.upd
+               settings/dolphin_statusandlocationbarssettings.upd
+               settings/dolphin_replace_view_mode_with_view_settings_in_toolbar.upd
+               settings/dolphin_replace_view_mode_with_view_settings_in_toolbar.py
+               settings/dolphin_tab_key_shortcut_for_focus_other_view.upd
+               settings/dolphin_tab_key_shortcut_for_focus_other_view.py
+         DESTINATION ${KDE_INSTALL_KCONFUPDATEDIR} )
+
+# install KF6 kconfig updater C++ scripts to kconf_update_bin
+add_executable(dolphin_25.04_update_statusandlocationbarssettings "settings/dolphin_25.04_update_statusandlocationbarssettings.cpp")
+target_link_libraries(dolphin_25.04_update_statusandlocationbarssettings
+    KF6::ConfigCore
+    KF6::XmlGui
+)
+
+install(
+    TARGETS
+        dolphin_25.04_update_statusandlocationbarssettings
+    DESTINATION ${KDE_INSTALL_LIBDIR}/kconf_update_bin
+)
+
+add_executable(
+    dolphin_update_splitviewsettings
+    "settings/dolphin_update_splitviewsettings.cpp"
+)
+target_link_libraries(dolphin_update_splitviewsettings
+    KF6::ConfigCore
+    KF6::XmlGui
+)
+install(
+    TARGETS
+        dolphin_update_splitviewsettings
+    DESTINATION ${KDE_INSTALL_LIBDIR}/kconf_update_bin
+)
+
+if(BUILD_TESTING)
+    target_compile_definitions(dolphin PRIVATE BUILD_TESTING)
+    add_subdirectory(tests)
+endif()
+>>>>>>> dolphin-26.12.0
 

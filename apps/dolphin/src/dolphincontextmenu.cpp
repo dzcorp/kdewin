@@ -14,6 +14,7 @@
 #include "dolphinremoveaction.h"
 #include "dolphinviewcontainer.h"
 #include "global.h"
+#include "search/dolphinquery.h"
 #include "settings/dolphinsettingsdialog.h"
 #include "trash/dolphintrash.h"
 #include "views/dolphinview.h"
@@ -30,10 +31,10 @@
 #include <KNewFileMenu>
 #include <KStandardAction>
 
+#include <QAction>
 #include <QApplication>
 #include <QClipboard>
 #include <QKeyEvent>
-#include <QAction>
 
 DolphinContextMenu::DolphinContextMenu(DolphinMainWindow *parent,
                                        const KFileItem &fileInfo,
@@ -74,11 +75,24 @@ void DolphinContextMenu::addAllActions()
     if (scheme == QLatin1String("trash")) {
         m_context |= TrashContext;
     } else if (scheme.contains(QLatin1String("search"))) {
-        m_context |= SearchContext;
+        const auto query = Search::DolphinQuery(m_baseUrl, QUrl());
+        const bool allItemsInTrash = std::all_of(m_selectedItems.cbegin(), m_selectedItems.cend(), [](const KFileItem &item) {
+            return item.url().scheme() == QLatin1String("trash");
+        });
+        if (query.searchPath().scheme() == QLatin1String("trash") || allItemsInTrash) {
+            m_context |= TrashContext;
+        } else {
+            m_context |= SearchContext;
+        }
     } else if (scheme.contains(QLatin1String("timeline"))) {
         m_context |= TimelineContext;
     } else if (scheme == QStringLiteral("recentlyused")) {
         m_context |= RecentlyUsedContext;
+    } else if (scheme == QStringLiteral("snapshot")) {
+        const auto snapshotMode = m_baseUrl.path().section(QChar('/'), 0, 0, QString::SectionSkipEmpty);
+        if (snapshotMode == QLatin1String("file")) {
+            m_context = FileSnapshotsContext;
+        }
     }
 
     if (!m_fileInfo.isNull() && !m_selectedItems.isEmpty()) {
@@ -276,7 +290,7 @@ void DolphinContextMenu::addItemContextMenu()
         // single files
         if (m_fileInfo.isDir()) {
             addDirectoryItemContextMenu();
-        } else if (m_context & TimelineContext || m_context & SearchContext || m_context & RecentlyUsedContext) {
+        } else if (m_context & TimelineContext || m_context & SearchContext || m_context & RecentlyUsedContext || m_context & FileSnapshotsContext) {
             addOpenWithActions();
 
             addOpenParentFolderActions();

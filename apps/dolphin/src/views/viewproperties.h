@@ -126,6 +126,13 @@ public:
     QString destinationDir(const QString &subDir) const;
 
     /**
+     * @return A hash-value for a URL that can be used as a directory name.
+     *         Used to store view-properties for non-local or long URLs without
+     *         embedding the path (which can be long or privacy-sensitive).
+     */
+    static QString directoryHashForUrl(const QUrl &url);
+
+    /**
      * Restore the view settings to the default settings
      * Depending on the view type.
      *
@@ -133,6 +140,10 @@ public:
      */
     void restoreToDefaults();
     bool isDefaults() const;
+
+    /** @returns whether this folder comes with a display style of its own, as the trash and the
+     * searches do, rather than the one every other folder starts from. */
+    bool hasSpecialDefaultViewSettings() const;
 
 private:
     /**
@@ -166,24 +177,53 @@ private:
      */
     static bool isPartOfHome(const QString &filePath);
 
-    /**
-     * @return A hash-value for an URL that can be used as directory name.
-     *         Is used to be able to remember view-properties for long baloo-URLs.
-     */
-    static QString directoryHashForUrl(const QUrl &url);
-
-    /** @returns a ViewPropertySettings object with properties loaded for the directory at @param filePath. Ownership is returned to the caller. */
-    ViewPropertySettings *loadProperties(const QString &folderPath) const;
+    /** @returns a ViewPropertySettings object with properties loaded for the directory at @param filePath. Ownership is returned to the caller.
+     * @param hasStoredProperties, where given, is set to whether a display style is written down for that folder. */
+    ViewPropertySettings *loadProperties(const QString &folderPath, bool *hasStoredProperties = nullptr) const;
     /** @returns a ViewPropertySettings object with the globally configured default values. Ownership is returned to the caller. */
     ViewPropertySettings *defaultProperties() const;
 
+    /** Removes what is stored for this folder, so that it is read with the style it comes with.
+     * @returns whether the storage is now empty. A read-only mount keeps what it holds. */
+    bool forgetStoredProperties();
+
+    /** Removes the groups this class writes from the .directory file, and the file itself if nothing else is left in it.
+     * @returns whether nothing of ours is left in it. */
+    bool cleanDotDirectoryFile() const;
+
+    /*!
+     * The display style this folder comes with, which is the one it is read with while nothing is
+     * written down for it.
+     */
+    enum class OwnDefaultStyle {
+        None,
+        Search,
+        Trash,
+        RecentDocuments,
+        Downloads,
+        Snapshots,
+        FileSnapshots
+    };
+
+    /** Writes the style this folder comes with into the properties in hand. */
+    void applyOwnDefaultStyle();
+
     Q_DISABLE_COPY(ViewProperties)
+
+    friend class ViewPropertiesTest; // For unit testing
 
 private:
     bool m_changedProps;
     bool m_autoSave;
     // Whether this folder comes with a display style of its own (trash, download...)
     bool m_hasOwnDefaultStyle;
+    /** Whether this folder had a display style of its own written down when it was read. */
+    bool m_hasStoredProperties;
+    /** Set where a restore could not write yet, so that save() does the removal it asked for. */
+    bool m_forgetOnSave = false;
+    OwnDefaultStyle m_ownDefaultStyle;
+    /** The folder this is about, which the style it comes with is worked out from. */
+    QUrl m_url;
     QString m_filePath;
     ViewPropertySettings *m_node;
 };

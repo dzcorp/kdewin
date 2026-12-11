@@ -54,12 +54,22 @@ class DOLPHIN_EXPORT KItemListController : public QObject
     Q_PROPERTY(KItemListView *view READ view WRITE setView NOTIFY viewChanged)
 
 public:
-    enum SelectionBehavior { NoSelection, SingleSelection, MultiSelection };
+    enum SelectionBehavior {
+        NoSelection,
+        SingleSelection,
+        MultiSelection
+    };
     Q_ENUM(SelectionBehavior)
 
-    enum AutoActivationBehavior { ActivationAndExpansion, ExpansionOnly };
+    enum AutoActivationBehavior {
+        ActivationAndExpansion,
+        ExpansionOnly
+    };
 
-    enum MouseDoubleClickAction { ActivateAndExpandItem, ActivateItemOnly };
+    enum MouseDoubleClickAction {
+        ActivateAndExpandItem,
+        ActivateItemOnly
+    };
 
     /**
      * @param model  Model of the controller. The ownership is passed to the controller.
@@ -105,6 +115,17 @@ public:
      */
     void setSelectionModeEnabled(bool enabled);
     bool selectionMode() const;
+
+    /*!
+     * True from draggingStarted() to draggingFinished(), while the drag of the selected items runs.
+     */
+    bool isDragging() const;
+
+    /*!
+     * Deletes \a object once the drag that \a controller runs has ended, or as deleteLater() does when
+     * no drag runs. A drag runs its own event loop, which would otherwise delete the object inside it.
+     */
+    static void deleteLaterAfterDrag(QObject *object, const KItemListController *controller);
 
     /**
      * @return \c true if search as you type is active, or \c false otherwise.
@@ -170,6 +191,17 @@ Q_SIGNALS:
      * above the viewport.
      */
     void mouseButtonReleased(int itemIndex, Qt::MouseButtons buttons);
+
+    /*!
+     * Emitted when the press turned into a drag of the selected items, before the drag runs.
+     * A view that acts on a click uses this to tell the two apart.
+     */
+    void draggingStarted();
+
+    /*!
+     * Emitted when the drag of the selected items has ended, dropped or cancelled.
+     */
+    void draggingFinished();
 
     void itemExpansionToggleClicked(int index);
 
@@ -246,7 +278,7 @@ private Q_SLOTS:
      */
     void slotRubberBandChanged();
 
-    void slotChangeCurrentItem(const QString &text, bool searchFromNextItem, bool *found);
+    void slotChangeCurrentItem(const QString &text, bool searchFromNextItem, bool searchBackwards, bool *found);
 
     void slotAutoActivationTimeout();
 
@@ -350,6 +382,7 @@ private:
     bool m_pinchGestureInProgress;
     bool m_mousePress;
     bool m_isTouchEvent;
+    bool m_dragging = false;
     SelectionBehavior m_selectionBehavior;
     AutoActivationBehavior m_autoActivationBehavior;
     MouseDoubleClickAction m_mouseDoubleClickAction;

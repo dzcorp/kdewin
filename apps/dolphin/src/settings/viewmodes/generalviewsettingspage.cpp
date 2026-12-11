@@ -101,6 +101,7 @@ GeneralViewSettingsPage::GeneralViewSettingsPage(const QUrl &url, QWidget *paren
 
     // list of actions allowed to be triggered by double click
     // actions were selected based on their usefulness of being triggered with the mouse
+    // clang-format off
     QStringList allowedActions{"new_tab",
                                "file_new",
                                "show_places_panel",
@@ -121,6 +122,7 @@ GeneralViewSettingsPage::GeneralViewSettingsPage(const QUrl &url, QWidget *paren
                                "show_hidden_files",
                                "group_by",
                                "view_properties"};
+    // clang-format on
 
     // create actions combo-box and add actions
     m_doubleClickViewComboBox = new QComboBox();
@@ -160,7 +162,9 @@ GeneralViewSettingsPage::GeneralViewSettingsPage(const QUrl &url, QWidget *paren
     doubleClickViewHLayout->addWidget(doubleClickViewLabel);
     doubleClickViewHLayout->setContentsMargins(0, 0, 0, 0);
     doubleClickViewHLayout->addWidget(m_doubleClickViewComboBox);
-    topLayout->addRow(i18nc("@title:group", "Background: "), doubleClickViewWidget);
+    QLabel *backgroundLabel{new QLabel(i18nc("@title:group", "Background: "))};
+    backgroundLabel->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::MinimumExpanding);
+    topLayout->addRow(backgroundLabel, doubleClickViewWidget);
 
     m_doubleClickViewCustomAction = new QLineEdit();
     m_doubleClickViewCustomAction->setAccessibleDescription(
@@ -227,12 +231,12 @@ void GeneralViewSettingsPage::applySettings()
     settings->setDoubleClickViewCustomAction(m_doubleClickViewCustomAction->text());
     settings->setDoubleClickViewAction(m_doubleClickViewComboBox->currentData().toString());
     settings->save();
-    if (useGlobalViewProps) {
-        // Remember the global view properties by applying the current view properties.
-        // It is important that GeneralSettings::globalViewProps() is set before
-        // the class ViewProperties is used, as ViewProperties uses this setting
-        // to find the destination folder for storing the view properties.
-        ViewProperties globalProps(m_url);
+    if (useGlobalViewProps && !props.hasSpecialDefaultViewSettings()) {
+        // Remember the global view properties by applying the current view properties. An empty url
+        // holds the properties every folder starts from, whichever folder this page was opened on.
+        // A folder that comes with a style of its own does not say what the others start from, so
+        // the trash does not hand every folder the column for the time a file was deleted.
+        ViewProperties globalProps{QUrl()};
         globalProps.setDirProperties(props);
     }
 }

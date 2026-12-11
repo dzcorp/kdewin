@@ -58,8 +58,8 @@ private:
     QRadioButton *m_thisPcRadioButton = nullptr;
     QRadioButton *m_recentFilesRadioButton = nullptr;
 
-    QCheckBox* m_alwaysShowTabBar;
-    QCheckBox* m_showCloseButtonOnTabs;
+    QCheckBox *m_alwaysShowTabBar;
+    QCheckBox *m_showCloseButtonOnTabs;
 
     QRadioButton *m_tabStyleAutoWidth = nullptr;
     QRadioButton *m_tabStyleFixed = nullptr;

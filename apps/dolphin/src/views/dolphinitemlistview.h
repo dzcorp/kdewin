@@ -9,6 +9,9 @@
 
 #include "dolphin_export.h"
 #include "kitemviews/kfileitemlistview.h"
+#include "settings/viewmodes/viewmodesettings.h"
+
+#include <optional>
 
 class KFileItemListView;
 
@@ -30,7 +33,17 @@ public:
     void setZoomLevel(int level);
     int zoomLevel() const;
 
-    enum SelectionTogglesEnabled { True, False, FollowSetting };
+    /**
+     * Sets the view mode this view draws. The settings of that mode hold the icon size, the
+     * preview size and the font. The default is the mode that matches the item layout.
+     */
+    void setViewMode(DolphinView::Mode mode);
+
+    enum SelectionTogglesEnabled {
+        True,
+        False,
+        FollowSetting
+    };
     /**
      * Sets whether the items in this view should show a small selection toggle area on mouse hover.
      * The default for this view is to follow the "showSelectionToggle" setting but this method can
@@ -56,6 +69,8 @@ protected:
 private:
     void updateGridSize();
 
+    ViewModeSettings viewModeSettings() const;
+
     using KItemListView::setEnabledSelectionToggles; // Makes sure that the setEnabledSelectionToggles() declaration above doesn't hide
                                                      // the one from the base class so we can still use it privately.
     SelectionTogglesEnabled m_selectionTogglesEnabled = FollowSetting;
@@ -64,6 +79,8 @@ private:
     int m_zoomLevel;
     int m_previewSize = 0;
     int m_iconSize = 0;
+    // Empty while the view mode follows the item layout.
+    std::optional<DolphinView::Mode> m_viewMode;
 };
 
 #endif

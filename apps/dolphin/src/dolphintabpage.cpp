@@ -44,7 +44,6 @@ DolphinTabPage::DolphinTabPage(const QUrl &primaryUrl, const QUrl &secondaryUrl,
     // Create a new primary view
     m_primaryViewContainer = createViewContainer(primaryUrl);
     connect(m_primaryViewContainer->view(), &DolphinView::urlChanged, this, &DolphinTabPage::activeViewUrlChanged);
-    connect(m_primaryViewContainer->view(), &DolphinView::redirection, this, &DolphinTabPage::slotViewUrlRedirection);
 
     m_splitter->addWidget(m_primaryViewContainer);
     m_primaryViewContainer->show();
@@ -55,18 +54,11 @@ DolphinTabPage::DolphinTabPage(const QUrl &primaryUrl, const QUrl &secondaryUrl,
         m_splitViewEnabled = true;
         const QUrl &url = secondaryUrl.isValid() ? secondaryUrl : primaryUrl;
         m_secondaryViewContainer = createViewContainer(url);
-        connect(m_secondaryViewContainer->view(), &DolphinView::redirection, this, &DolphinTabPage::slotViewUrlRedirection);
         m_splitter->addWidget(m_secondaryViewContainer);
         m_secondaryViewContainer->show();
     }
 
-    // DolphinView::setActive(true) calls setFocus() then emits activated().
-    // activated() is connected to slotViewActivated() which toggles
-    // m_primaryViewActive — correct for user-initiated pane switches, but
-    // wrong here during construction. Disconnect to prevent the spurious toggle.
-    disconnectViewActivatedSignals();
     m_primaryViewContainer->setActive(true);
-    connectViewActivatedSignals();
 }
 
 bool DolphinTabPage::primaryViewActive() const
@@ -113,7 +105,6 @@ void DolphinTabPage::setSplitViewEnabled(bool enabled, Animated animated, const 
             secondaryNavigator = m_navigatorsWidget->secondaryUrlNavigator();
         }
         m_secondaryViewContainer->connectUrlNavigator(secondaryNavigator);
-        connect(m_secondaryViewContainer->view(), &DolphinView::redirection, this, &DolphinTabPage::slotViewUrlRedirection);
         m_navigatorsWidget->setSecondaryNavigatorVisible(true);
         m_navigatorsWidget->followViewContainersGeometry(m_primaryViewContainer, m_secondaryViewContainer);
 
@@ -132,7 +123,6 @@ void DolphinTabPage::setSplitViewEnabled(bool enabled, Animated animated, const 
     } else {
         m_navigatorsWidget->setSecondaryNavigatorVisible(false);
         m_secondaryViewContainer->disconnectUrlNavigator();
-        disconnect(m_secondaryViewContainer->view(), &DolphinView::redirection, this, &DolphinTabPage::slotViewUrlRedirection);
 
         DolphinViewContainer *view;
 
@@ -304,16 +294,14 @@ QByteArray DolphinTabPage::saveState() const
     QByteArray state;
     QDataStream stream(&state, QIODevice::WriteOnly);
 
-    stream << quint32(3); // Tab state version
+    stream << quint32(4); // Tab state version
 
     stream << m_splitViewEnabled;
 
-    stream << m_primaryViewContainer->url();
     stream << m_primaryViewContainer->urlNavigatorInternalWithHistory()->isUrlEditable();
     m_primaryViewContainer->view()->saveState(stream);
 
     if (m_splitViewEnabled) {
-        stream << m_secondaryViewContainer->url();
         stream << m_secondaryViewContainer->urlNavigatorInternalWithHistory()->isUrlEditable();
         m_secondaryViewContainer->view()->saveState(stream);
     }
@@ -341,53 +329,75 @@ void DolphinTabPage::restoreState(const QByteArray &state)
     // Read the version number of the tab state and check if the version is supported.
     quint32 version = 0;
     stream >> version;
-    if (version < 2 || version > 3) {
+    if (version < 2 || version > 4) {
         // The version of the tab state isn't supported, we can't restore it.
         return;
     }
 
     bool isSplitViewEnabled = false;
     stream >> isSplitViewEnabled;
+    if (stream.status() != QDataStream::Ok) {
+        // The state is shorter than it was written, which is what a session file that could not
+        // hold it all gives back.
+        return;
+    }
     setSplitViewEnabled(isSplitViewEnabled, WithoutAnimation);
 
-    QUrl primaryUrl;
-    stream >> primaryUrl;
-    m_primaryViewContainer->setUrl(primaryUrl);
+    // Up to version 3 the urls were part of this state. From version 4 on they belong to the
+    // session state of the tab widget, and this state carries everything else.
+    if (version <= 3) {
+        QUrl primaryUrl;
+        stream >> primaryUrl;
+        if (stream.status() != QDataStream::Ok) {
+            return;
+        }
+        m_primaryViewContainer->setUrl(primaryUrl);
+    }
     bool primaryUrlEditable;
     stream >> primaryUrlEditable;
     m_primaryViewContainer->urlNavigatorInternalWithHistory()->setUrlEditable(primaryUrlEditable);
-    m_primaryViewContainer->view()->restoreState(stream);
+    m_primaryViewContainer->restoreViewState(stream);
 
     if (isSplitViewEnabled) {
-        QUrl secondaryUrl;
-        stream >> secondaryUrl;
-        m_secondaryViewContainer->setUrl(secondaryUrl);
+        if (version <= 3) {
+            // A session from before version 4 that was cut short within the primary view state
+            // has no secondary url left.
+            QUrl secondaryUrl;
+            stream >> secondaryUrl;
+            if (stream.status() != QDataStream::Ok) {
+                return;
+            }
+            m_secondaryViewContainer->setUrl(secondaryUrl);
+        }
         bool secondaryUrlEditable;
         stream >> secondaryUrlEditable;
         m_secondaryViewContainer->urlNavigatorInternalWithHistory()->setUrlEditable(secondaryUrlEditable);
-        m_secondaryViewContainer->view()->restoreState(stream);
+        m_secondaryViewContainer->restoreViewState(stream);
     }
 
-    stream >> m_primaryViewActive;
-    // DolphinView::setActive(true) calls setFocus() then emits activated().
-    // activated() is connected to slotViewActivated() which toggles
-    // m_primaryViewActive — correct for user-initiated pane switches, but
-    // wrong here during session restore. Disconnect to prevent the spurious toggle.
-    disconnectViewActivatedSignals();
+    bool primaryViewActive = true;
+    stream >> primaryViewActive;
+    if (stream.status() != QDataStream::Ok) {
+        return;
+    }
+    // The secondary view exists in a split view only, so a state that names it as the active one
+    // while the split view is off leaves the primary view active.
+    m_primaryViewActive = primaryViewActive || !m_splitViewEnabled;
     if (m_primaryViewActive) {
         if (m_splitViewEnabled) {
             m_secondaryViewContainer->setActive(false);
         }
         m_primaryViewContainer->setActive(true);
     } else {
-        Q_ASSERT(m_splitViewEnabled);
         m_primaryViewContainer->setActive(false);
         m_secondaryViewContainer->setActive(true);
     }
-    connectViewActivatedSignals();
 
     QByteArray splitterState;
     stream >> splitterState;
+    if (stream.status() != QDataStream::Ok) {
+        return;
+    }
     m_splitter->restoreState(splitterState);
     if (version >= 3) {
         stream >> m_splitterLastPosition;
@@ -396,7 +406,9 @@ void DolphinTabPage::restoreState(const QByteArray &state)
     if (!stream.atEnd()) {
         QString tabTitle;
         stream >> tabTitle;
-        setCustomLabel(tabTitle);
+        if (stream.status() == QDataStream::Ok) {
+            setCustomLabel(tabTitle);
+        }
     }
 }
 
@@ -408,16 +420,10 @@ void DolphinTabPage::setActive(bool active)
         // we should bypass changing active view in split mode
         m_active = !m_splitViewEnabled;
     }
-    // DolphinView::setActive(true) calls setFocus() then emits activated().
-    // activated() is connected to slotViewActivated() which toggles
-    // m_primaryViewActive — correct for user-initiated pane switches, but
-    // wrong here during tab switch. Disconnect to prevent the spurious toggle.
-    disconnectViewActivatedSignals();
     if (active && m_splitViewEnabled) {
         inactiveViewContainer()->setActive(false);
     }
     activeViewContainer()->setActive(active);
-    connectViewActivatedSignals();
 }
 
 void DolphinTabPage::setCustomLabel(const QString &label)
@@ -546,31 +552,29 @@ void DolphinTabPage::switchActiveView()
     }
 }
 
-void DolphinTabPage::connectViewActivatedSignals()
+void DolphinTabPage::connectToContainerView(DolphinViewContainer *container) const
 {
-    connect(m_primaryViewContainer->view(), &DolphinView::activated, this, &DolphinTabPage::slotViewActivated);
-    if (m_secondaryViewContainer) {
-        connect(m_secondaryViewContainer->view(), &DolphinView::activated, this, &DolphinTabPage::slotViewActivated);
-    }
+    const DolphinView *view = container->view();
+    connect(view, &DolphinView::activated, this, &DolphinTabPage::slotViewActivated);
+    connect(view, &DolphinView::toggleActiveViewRequested, this, &DolphinTabPage::switchActiveView);
+    connect(view, &DolphinView::redirection, this, &DolphinTabPage::slotViewUrlRedirection);
 }
 
-void DolphinTabPage::disconnectViewActivatedSignals()
-{
-    disconnect(m_primaryViewContainer->view(), &DolphinView::activated, this, &DolphinTabPage::slotViewActivated);
-    if (m_secondaryViewContainer) {
-        disconnect(m_secondaryViewContainer->view(), &DolphinView::activated, this, &DolphinTabPage::slotViewActivated);
-    }
-}
-
-DolphinViewContainer *DolphinTabPage::createViewContainer(const QUrl &url) const
+DolphinViewContainer *DolphinTabPage::createViewContainer(const QUrl &url)
 {
     DolphinViewContainer *container = new DolphinViewContainer(url, m_splitter);
     container->setActive(false);
+    connectToContainerView(container);
 
-    const DolphinView *view = container->view();
-    connect(view, &DolphinView::activated, this, &DolphinTabPage::slotViewActivated);
-
-    connect(view, &DolphinView::toggleActiveViewRequested, this, &DolphinTabPage::switchActiveView);
+    connect(container, &DolphinViewContainer::viewReplaced, this, [this, container] {
+        connectToContainerView(container);
+        if (container == activeViewContainer()) {
+            // The connection that makes the tab and window titles follow this container was
+            // made to the view it held until now, and went away with it.
+            connect(container->view(), &DolphinView::urlChanged, this, &DolphinTabPage::activeViewUrlChanged);
+            Q_EMIT activeViewUrlChanged(container->url());
+        }
+    });
 
     return container;
 }
