@@ -21,7 +21,7 @@ DolphinFileItemListWidget::~DolphinFileItemListWidget() = default;
 void DolphinFileItemListWidget::refreshCache()
 {
     QColor color;
-    const QHash<QByteArray, QVariant> values = data();
+    const SmallHash values = data();
     QHash<Qt::Corner, QString> overlays;
     if (values.contains("version")) {
         // The item is under version control. Apply the text color corresponding
@@ -69,11 +69,11 @@ void DolphinFileItemListWidget::refreshCache()
                        (tintColor.blue() + textColor.blue()) / 2,
                        (tintColor.alpha() + textColor.alpha()) / 2);
 
-        overlays.insert(Qt::Corner::BottomLeftCorner, overlayForState(version));
+        overlays.insert(Qt::Corner::TopLeftCorner, overlayForState(version));
     }
 
     if (values.contains("iconOverlays")) {
-        const auto corners = {Qt::Corner::BottomRightCorner, Qt::Corner::TopLeftCorner, Qt::Corner::TopRightCorner};
+        const auto corners = {Qt::Corner::BottomLeftCorner, Qt::Corner::TopRightCorner, Qt::Corner::BottomRightCorner};
         const auto iconOverlays = values.value("iconOverlays").toStringList();
         auto overlaysIt = iconOverlays.constBegin();
         for (const auto &corner : corners) {

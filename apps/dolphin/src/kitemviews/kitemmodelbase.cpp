@@ -26,7 +26,7 @@ KItemModelBase::KItemModelBase(const QByteArray &sortRole, QObject *parent)
 
 KItemModelBase::~KItemModelBase() = default;
 
-bool KItemModelBase::setData(int index, const QHash<QByteArray, QVariant> &values)
+bool KItemModelBase::setData(int index, const SmallHash &values)
 {
     Q_UNUSED(index)
     Q_UNUSED(values)
@@ -141,10 +141,11 @@ QMimeData *KItemModelBase::createMimeData(const KItemSet &indexes) const
     return nullptr;
 }
 
-int KItemModelBase::indexForKeyboardSearch(const QString &text, int startFromIndex) const
+int KItemModelBase::indexForKeyboardSearch(const QString &text, int startFromIndex, bool searchBackwards) const
 {
     Q_UNUSED(text)
     Q_UNUSED(startFromIndex)
+    Q_UNUSED(searchBackwards)
     return -1;
 }
 

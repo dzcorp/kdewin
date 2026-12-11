@@ -25,7 +25,10 @@ class MediaWidget : public QWidget
 {
     Q_OBJECT
 public:
-    enum MediaKind { Video, Audio };
+    enum MediaKind {
+        Video,
+        Audio
+    };
 
     explicit MediaWidget(QWidget *parent = nullptr);
 
@@ -38,6 +41,7 @@ public:
     QMediaPlayer::PlaybackState state() const;
 
     void setAutoPlay(bool autoPlay);
+    bool autoPlay() const;
     bool eventFilter(QObject *object, QEvent *event) override;
 
 Q_SIGNALS:

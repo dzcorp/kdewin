@@ -40,6 +40,7 @@ DolphinTabWidget::DolphinTabWidget(DolphinNavigatorsWidgetAction *navigatorsWidg
     connect(tabBar, &DolphinTabBar::tabDropEvent, this, &DolphinTabWidget::tabDropEvent);
     connect(tabBar, &DolphinTabBar::tabDetachRequested, this, &DolphinTabWidget::detachTab);
     connect(tabBar, &DolphinTabBar::tabRenamed, this, &DolphinTabWidget::renameTab);
+<<<<<<< lumen
     connect(tabBar, &DolphinTabBar::tabDuplicateRequested, this, &DolphinTabWidget::duplicateTab);
     connect(tabBar, &DolphinTabBar::tabSplitRequested, this, &DolphinTabWidget::splitTab);
     connect(tabBar, &DolphinTabBar::tabDragOutRequested, this, [this](int index, const QPoint &grab) {
@@ -47,6 +48,10 @@ DolphinTabWidget::DolphinTabWidget(DolphinNavigatorsWidgetAction *navigatorsWidg
     });
     connect(tabBar, &DolphinTabBar::tabStateDropped, this, &DolphinTabWidget::insertTabState);
     Lumen::TabDrag::installSplitDrop();
+=======
+    connect(tabBar, &DolphinTabBar::newTabRequested, this, &DolphinTabWidget::openNewTabFromButton);
+    connect(tabBar, &DolphinTabBar::tabPinStateChanged, this, &DolphinTabWidget::tabPinStateChanged);
+>>>>>>> dolphin-26.12.0
 
     setTabBar(tabBar);
     setDocumentMode(true);
@@ -54,6 +59,7 @@ DolphinTabWidget::DolphinTabWidget(DolphinNavigatorsWidgetAction *navigatorsWidg
     setUsesScrollButtons(true);
     setTabBarAutoHide(!GeneralSettings::alwaysShowTabBar());
     tabBar->setTabsClosable(GeneralSettings::showCloseButtonOnTabs());
+    tabBar->setNewTabButtonVisible(true);
 
     auto stackWidget{findChild<QStackedWidget *>()};
     // i18n: This accessible name will be announced any time the user moves keyboard focus e.g. from the toolbar or the places panel towards the main working
@@ -91,22 +97,75 @@ void DolphinTabWidget::saveProperties(KConfigGroup &group) const
     group.writeEntry("Tab Count", tabCount);
     group.writeEntry("Active Tab Index", currentIndex());
 
+    // Written from scratch every time, so a tab that is gone leaves nothing of itself behind.
+    group.deleteGroup(QStringLiteral("Tabs"));
+    KConfigGroup tabsGroup = group.group(QStringLiteral("Tabs"));
+    const DolphinTabBar *bar = static_cast<const DolphinTabBar *>(tabBar());
     for (int i = 0; i < tabCount; ++i) {
         const DolphinTabPage *tabPage = tabPageAt(i);
-        group.writeEntry("Tab Data " % QString::number(i), tabPage->saveState());
+        // One url per view of the tab, so a split tab has two of them and any other tab has one.
+        QList<QUrl> urls{tabPage->primaryViewContainer()->url()};
+        if (tabPage->splitViewEnabled()) {
+            urls.append(tabPage->secondaryViewContainer()->url());
+        }
+        KConfigGroup tabGroup = tabsGroup.group(QString::number(i));
+        tabGroup.writeEntry("Urls", urls);
+        tabGroup.writeEntry("State", tabPage->saveState());
+        if (bar->isPinned(i)) {
+            tabGroup.writeEntry("Pinned", true);
+        }
+    }
+
+    // The one entry per tab that a Dolphin of 26.08 or older wrote here is read no more, and only
+    // this replaces it, so it goes.
+    const QStringList keys = group.keyList();
+    for (const QString &key : keys) {
+        if (key.startsWith(QLatin1String("Tab Data ")) || key.startsWith(QLatin1String("Tab Pinned "))) {
+            group.deleteEntry(key);
+        }
     }
 }
 
 void DolphinTabWidget::readProperties(const KConfigGroup &group)
 {
     const int tabCount = group.readEntry("Tab Count", 0);
+    const KConfigGroup tabsGroup = group.group(QStringLiteral("Tabs"));
     for (int i = 0; i < tabCount; ++i) {
+        // A session written by Dolphin 26.08 or older has no group of its own for a tab. Its urls
+        // are part of the state of the tab, so both of these come out invalid there.
+        const KConfigGroup tabGroup = tabsGroup.group(QString::number(i));
+        const QList<QUrl> urls = tabGroup.readEntry("Urls", QList<QUrl>());
+        const QUrl primaryUrl = urls.value(0);
+        const QUrl secondaryUrl = urls.value(1);
         if (i >= count()) {
-            openNewActivatedTab();
+            // Create the tab at the directory it will show, so that it lists that one and no other.
+            if (primaryUrl.isValid()) {
+                openNewActivatedTab(primaryUrl, secondaryUrl);
+            } else {
+                openNewActivatedTab();
+            }
+        } else if (primaryUrl.isValid()) {
+            DolphinTabPage *tabPage = tabPageAt(i);
+            tabPage->primaryViewContainer()->setUrl(primaryUrl);
+            if (secondaryUrl.isValid()) {
+                tabPage->setSplitViewEnabled(true, WithoutAnimation, secondaryUrl);
+            }
         }
-        const QByteArray state = group.readEntry("Tab Data " % QString::number(i), QByteArray());
         setCurrentIndex(i);
+        QByteArray state = tabGroup.readEntry("State", QByteArray());
+        if (state.isEmpty()) {
+            state = group.readEntry("Tab Data " % QString::number(i), QByteArray());
+        }
         tabPageAt(i)->restoreState(state);
+    }
+
+    DolphinTabBar *bar = static_cast<DolphinTabBar *>(tabBar());
+    for (int i = 0; i < tabCount && i < count(); ++i) {
+        const KConfigGroup tabGroup = tabsGroup.group(QString::number(i));
+        const bool pinned = tabGroup.hasKey("Pinned") ? tabGroup.readEntry("Pinned", false) : group.readEntry("Tab Pinned " % QString::number(i), false);
+        if (pinned) {
+            bar->setPinned(i, true);
+        }
     }
 
     const int index = group.readEntry("Active Tab Index", 0);
@@ -133,6 +192,9 @@ void DolphinTabWidget::refreshViews()
 void DolphinTabWidget::updateTabName(int index)
 {
     Q_ASSERT(index >= 0);
+    if (index < 0) {
+        return;
+    }
 
     if (!tabPageAt(index)->customLabel().isEmpty()) {
         QString name = tabPageAt(index)->customLabel();
@@ -256,6 +318,36 @@ void DolphinTabWidget::openDirectories(const QList<QUrl> &dirs, bool splitView)
             }
         }
     }
+
+    // Now select any files based on the #select= URL hash.
+    QList<QUrl> urlsToSelect;
+    constexpr QLatin1String selectPrefix{"select="};
+    for (const QUrl &dir : dirs) {
+        const QString fragment = dir.fragment();
+        if (!fragment.startsWith(selectPrefix)) {
+            continue;
+        }
+
+        const auto filesToSelect = QStringView(fragment).mid(selectPrefix.size()).split(QLatin1Char('/'));
+        for (const auto &fileName : filesToSelect) {
+            QUrl urlToSelect = dir;
+            urlToSelect.setPath(urlToSelect.path() + QLatin1Char('/') + fileName);
+            urlsToSelect.append(urlToSelect);
+        }
+    }
+
+    if (!urlsToSelect.isEmpty()) {
+        // Select the files. Although the files can be split between several
+        // tabs, there is no need to split 'files' accordingly, as
+        // the DolphinView will just ignore invalid selections.
+        for (int i = 0; i < count(); ++i) {
+            DolphinTabPage *tabPage = tabPageAt(i);
+            tabPage->markUrlsAsSelected(urlsToSelect);
+            tabPage->markUrlAsCurrent(urlsToSelect.first());
+            // Force selection of file if directory was already open, BUG: 417230
+            tabPage->activeViewContainer()->view()->updateViewState();
+        }
+    }
 }
 
 void DolphinTabWidget::openFiles(const QList<QUrl> &files, bool splitView)
@@ -276,7 +368,9 @@ void DolphinTabWidget::openFiles(const QList<QUrl> &files, bool splitView)
         // We also make sure the view will be activated.
         auto viewIndex = viewShowingItem(file);
         if (viewIndex.has_value()) {
-            viewContainerAt(viewIndex.value())->view()->clearSelection();
+            DolphinView *view = viewContainerAt(viewIndex.value())->view();
+            view->activateUrlFolder();
+            view->clearSelection();
             activateViewContainerAt(viewIndex.value());
             dirsThatWereAlreadyOpen.append(dir);
         } else {
@@ -322,6 +416,9 @@ void DolphinTabWidget::closeTab(const int index)
         return;
     }
 
+    if (static_cast<DolphinTabBar *>(tabBar())->isPinned(index)) {
+        return;
+    }
     DolphinTabPage *tabPage = tabPageAt(index);
     Q_EMIT rememberClosedTab(tabPage->activeViewContainer()->url(), tabPage->saveState());
 
@@ -661,6 +758,15 @@ const std::optional<const DolphinTabWidget::ViewIndex> DolphinTabWidget::viewSho
     } while (i != currentIndex());
 
     return std::nullopt;
+}
+
+void DolphinTabWidget::openNewTabFromButton()
+{
+    if (QGuiApplication::keyboardModifiers() & Qt::ShiftModifier) {
+        openNewTab(currentTabPage()->activeViewContainer()->url());
+    } else {
+        openNewActivatedTab();
+    }
 }
 
 #include "moc_dolphintabwidget.cpp"

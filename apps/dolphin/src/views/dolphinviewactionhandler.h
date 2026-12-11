@@ -18,6 +18,7 @@ class KToggleAction;
 class QAction;
 class QActionGroup;
 class DolphinView;
+class KActionCategory;
 class KActionCollection;
 class KFileItemList;
 namespace SelectionMode
@@ -66,6 +67,12 @@ public:
      */
     KActionCollection *actionCollection();
 
+    /**
+     * Takes the Columns view mode out of the view mode button and the menus, for a view that
+     * cannot show columns.
+     */
+    void removeColumnsMode();
+
 public Q_SLOTS:
     /**
      * Update all actions in the 'View' menu, i.e. those that depend on the
@@ -96,6 +103,11 @@ Q_SIGNALS:
 
     /** Used to request either entering or leaving of selection mode */
     void selectionModeChangeTriggered(bool enabled, SelectionMode::BottomBar::Contents bottomBarContents = SelectionMode::BottomBar::Contents::GeneralContents);
+
+    /**
+     * Emitted when the user chose a view mode. The receiver applies it to the container.
+     */
+    void viewModeChangeRequested(DolphinView::Mode mode);
 
 private Q_SLOTS:
     /**
@@ -257,7 +269,8 @@ private:
     void updateCreateSubdirectoryAction();
 
     /**
-     * Creates an action-group out of all roles from KFileItemModel.
+     * Creates an action-group out of all roles from KFileItemModel,
+     * registering the actions in the given shortcut category.
      * Dependent on the group-prefix either a radiobutton-group is
      * created for sorting (prefix is "sort_by_"), a radiobutton-group
      * is created for group-by (prefix is "group_"), or a checkbox-group
@@ -265,7 +278,7 @@ private:
      * The changes of actions are reported to slotSortTriggered(),
      * slotGroupByTriggered(), or toggleAdditionalInfo() respectively.
      */
-    QActionGroup *createFileItemRolesActionGroup(const QString &groupPrefix);
+    QActionGroup *createFileItemRolesActionGroup(const QString &groupPrefix, KActionCategory *category);
 
     /**
      * Returns the "switch to icons mode" action.
@@ -287,12 +300,27 @@ private:
 
     void updateGroupByActions();
 
+    /**
+     * Enables the role actions that need the File Search index where the index has values for the current
+     * folder, and gives the others the reason as tooltip.
+     */
+    void updateIndexerRoleActions();
+
+    /**
+     * Returns the "switch to columns mode" action.
+     * Helper method for createActions();
+     */
+    KToggleAction *columnsModeAction();
+
     KActionCollection *m_actionCollection;
     DolphinView *m_currentView;
 
     QHash<QByteArray, KToggleAction *> m_sortByActions;
     QHash<QByteArray, KToggleAction *> m_visibleRoles;
-    QHash<QByteArray, KToggleAction *> m_groupByActions;
+    // A role can appear in multiple submenus
+    QMultiHash<QByteArray, KToggleAction *> m_groupByActions;
+    /// The sort, group and visible role actions of the roles with requiresIndexer set.
+    QList<QAction *> m_indexerRoleActions;
 };
 
 #endif /* DOLPHINVIEWACTIONHANDLER_H */

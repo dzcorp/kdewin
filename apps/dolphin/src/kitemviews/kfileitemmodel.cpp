@@ -8,6 +8,7 @@
 
 #include "kfileitemmodel.h"
 
+#include "config-dolphin.h"
 #include "dolphin_contentdisplaysettings.h"
 #include "dolphin_generalsettings.h"
 #include "dolphindebug.h"
@@ -21,21 +22,71 @@
 #include <KLocalizedString>
 #include <KUrlMimeData>
 
+#if HAVE_BALOO
+#include <Baloo/IndexerConfig>
+#endif
+
 #ifndef QT_NO_ACCESSIBILITY
 #include <QAccessible>
 #endif
 #include <QElapsedTimer>
-#include <QIcon>
 #include <QMimeData>
 #include <QMimeDatabase>
-#include <QRecursiveMutex>
 #include <QTimer>
 #include <QWidget>
 #include <QtCore/qcompare.h>
 #include <algorithm>
 #include <klazylocalizedstring.h>
+#include <memory>
 
-Q_GLOBAL_STATIC(QRecursiveMutex, s_collatorMutex)
+namespace
+{
+/**
+ * A collator of this thread's own, set up like @p prototype.
+ *
+ * QCollator is not reentrant, and copying one shares what is inside it.
+ */
+const QCollator &collatorForThisThread(const QCollator &prototype)
+{
+    thread_local QCollator collator;
+    thread_local bool matchesPrototype = false;
+
+    if (!matchesPrototype || collator.locale() != prototype.locale() || collator.caseSensitivity() != prototype.caseSensitivity()
+        || collator.numericMode() != prototype.numericMode()) {
+        collator = QCollator(prototype.locale()); // a new one, rather than a copy that shares
+        collator.setNumericMode(prototype.numericMode());
+        collator.setCaseSensitivity(prototype.caseSensitivity());
+        matchesPrototype = true;
+    }
+
+    return collator;
+}
+
+/**
+ * Whether @p name is the name of a backup/trash file, matching application/x-trash mime-type.
+ *
+ * Every pattern that mime type carries ends the name, so the patterns are read once and cached.
+ */
+bool hasBackupName(const QString &name)
+{
+    static const QStringList endings = [] {
+        QStringList found;
+        const QStringList patterns = QMimeDatabase().mimeTypeForName(QStringLiteral("application/x-trash")).globPatterns();
+        for (const QString &pattern : patterns) {
+            const QStringView ending = QStringView(pattern).mid(1);
+            if (pattern.startsWith(QLatin1Char('*')) && !ending.contains(QLatin1Char('*')) && !ending.contains(QLatin1Char('?'))
+                && !ending.contains(QLatin1Char('['))) {
+                found.append(ending.toString());
+            }
+        }
+        return found;
+    }();
+
+    return std::any_of(endings.cbegin(), endings.cend(), [&name](const QString &ending) {
+        return name.endsWith(ending, Qt::CaseInsensitive);
+    });
+}
+}
 
 // #define KFILEITEMMODEL_DEBUG
 
@@ -72,7 +123,7 @@ int orderingToInt(Qt::strong_ordering ordering)
     return 0;
 }
 
-Qt::strong_ordering compareDigitStrings(const QString &a, const QString &b)
+Qt::strong_ordering compareDigitStrings(QStringView a, QStringView b)
 {
     int firstSignificantA = 0;
     while (firstSignificantA < a.length() && a.at(firstSignificantA) == QLatin1Char('0')) {
@@ -101,7 +152,7 @@ Qt::strong_ordering compareDigitStrings(const QString &a, const QString &b)
     return Qt::strong_ordering::equivalent;
 }
 
-Qt::strong_ordering compareFractionalDigitStrings(const QString &a, const QString &b)
+Qt::strong_ordering compareFractionalDigitStrings(QStringView a, QStringView b)
 {
     const int length = std::max(a.length(), b.length());
     for (int i = 0; i < length; ++i) {
@@ -115,7 +166,7 @@ Qt::strong_ordering compareFractionalDigitStrings(const QString &a, const QStrin
     return Qt::strong_ordering::equivalent;
 }
 
-int findDigitRunEnd(const QString &text, int start)
+int findDigitRunEnd(QStringView text, int start)
 {
     int end = start;
     while (end < text.length() && isAsciiDigit(text.at(end))) {
@@ -125,7 +176,7 @@ int findDigitRunEnd(const QString &text, int start)
     return end;
 }
 
-int countNumericChainSegments(const QString &text, int start, int *chainEnd)
+int countNumericChainSegments(QStringView text, int start, int *chainEnd)
 {
     int end = findDigitRunEnd(text, start);
     int segmentCount = 1;
@@ -142,7 +193,7 @@ int countNumericChainSegments(const QString &text, int start, int *chainEnd)
     return segmentCount;
 }
 
-Qt::strong_ordering compareNumericChains(const QString &a, int startA, int endA, int segmentCountA, const QString &b, int startB, int endB, int segmentCountB)
+Qt::strong_ordering compareNumericChains(QStringView a, int startA, int endA, int segmentCountA, QStringView b, int startB, int endB, int segmentCountB)
 {
     if (segmentCountA == 2 && segmentCountB == 2) {
         const int dotA = findDigitRunEnd(a, startA);
@@ -184,7 +235,7 @@ Qt::strong_ordering compareNumericChains(const QString &a, int startA, int endA,
     }
 }
 
-int findExtensionSeparator(const QString &text)
+int findExtensionSeparator(QStringView text)
 {
     for (int i = text.length() - 1; i > 0; --i) {
         if (text.at(i) != QLatin1Char('.')) {
@@ -201,7 +252,7 @@ int findExtensionSeparator(const QString &text)
     return -1;
 }
 
-Qt::strong_ordering decimalAwareNaturalCompare(const QString &a, const QString &b, const QCollator &collator)
+Qt::strong_ordering decimalAwareNaturalCompare(QStringView a, QStringView b, const QCollator &collator)
 {
     bool comparedNumericTokens = false;
     int indexA = 0;
@@ -253,12 +304,12 @@ Qt::strong_ordering decimalAwareNaturalCompare(const QString &a, const QString &
         return Qt::strong_ordering::equivalent;
     }
 
-    const Qt::strong_ordering result = orderingFromInt(QString::compare(a, b, collator.caseSensitivity()));
+    const Qt::strong_ordering result = orderingFromInt(a.compare(b, collator.caseSensitivity()));
     if (is_neq(result) || collator.caseSensitivity() == Qt::CaseSensitive) {
         return result;
     }
 
-    return orderingFromInt(QString::compare(a, b, Qt::CaseSensitive));
+    return orderingFromInt(a.compare(b, Qt::CaseSensitive));
 }
 }
 
@@ -380,7 +431,7 @@ int KFileItemModel::count() const
     return m_itemData.count();
 }
 
-QHash<QByteArray, QVariant> KFileItemModel::data(int index) const
+SmallHash KFileItemModel::data(int index) const
 {
     if (index >= 0 && index < count()) {
         ItemData *data = m_itemData.at(index);
@@ -400,27 +451,32 @@ QHash<QByteArray, QVariant> KFileItemModel::data(int index) const
             }
         }
 
-        return data->values;
+        SmallHash result = data->values;
+        // The url is not stored per item (it is derivable from the KFileItem); inject it here.
+        result.insert(sharedValue("url"), data->item.url());
+        return result;
     }
-    return QHash<QByteArray, QVariant>();
+    return SmallHash();
 }
 
-bool KFileItemModel::setData(int index, const QHash<QByteArray, QVariant> &values)
+QUrl KFileItemModel::url(int index) const
+{
+    // "url" is not stored in the per-item role cache; read it straight from the item.
+    return fileItem(index).url();
+}
+
+bool KFileItemModel::setData(int index, const SmallHash &values)
 {
     if (index < 0 || index >= count()) {
         return false;
     }
 
-    QHash<QByteArray, QVariant> currentValues = data(index);
+    SmallHash currentValues = data(index);
 
     // Determine which roles have been changed
     QSet<QByteArray> changedRoles;
-    QHashIterator<QByteArray, QVariant> it(values);
-    while (it.hasNext()) {
-        it.next();
-        const QByteArray role = sharedValue(it.key());
-        const QVariant value = it.value();
-
+    for (const auto &[key, value] : values) {
+        const QByteArray role = sharedValue(key);
         if (currentValues[role] != value) {
             currentValues[role] = value;
             changedRoles.insert(role);
@@ -444,6 +500,8 @@ bool KFileItemModel::setData(int index, const QHash<QByteArray, QVariant> &value
             currentValues["url"] = url;
         }
     }
+    // "url" is injected by data(), not stored per item.
+    currentValues.remove(sharedValue("url"));
     m_itemData[index]->values = currentValues;
 
     emitItemsChangedAndTriggerResorting(KItemRangeList() << KItemRange(index, 1), changedRoles);
@@ -576,17 +634,40 @@ QString removeMarks(const QString &original)
 }
 }
 
-int KFileItemModel::indexForKeyboardSearch(const QString &text, int startFromIndex) const
+int KFileItemModel::indexForKeyboardSearch(const QString &text, int startFromIndex, bool searchBackwards) const
 {
     const auto noMarkText = removeMarks(text);
+    const auto matches = [&noMarkText, this](int i) {
+        return removeMarks(fileItem(i).text()).startsWith(noMarkText, Qt::CaseInsensitive);
+    };
+
+    if (searchBackwards) {
+        // A negative start (searching before the first item) wraps to the end.
+        if (startFromIndex < 0) {
+            startFromIndex = count() - 1;
+        }
+        startFromIndex = qMin(startFromIndex, count() - 1);
+        for (int i = startFromIndex; i >= 0; --i) {
+            if (matches(i)) {
+                return i;
+            }
+        }
+        for (int i = count() - 1; i > startFromIndex; --i) {
+            if (matches(i)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
     startFromIndex = qMax(0, startFromIndex);
     for (int i = startFromIndex; i < count(); ++i) {
-        if (removeMarks(fileItem(i).text()).startsWith(noMarkText, Qt::CaseInsensitive)) {
+        if (matches(i)) {
             return i;
         }
     }
     for (int i = 0; i < startFromIndex; ++i) {
-        if (removeMarks(fileItem(i).text()).startsWith(noMarkText, Qt::CaseInsensitive)) {
+        if (matches(i)) {
             return i;
         }
     }
@@ -848,7 +929,7 @@ bool KFileItemModel::setExpanded(int index, bool expanded)
         return false;
     }
 
-    QHash<QByteArray, QVariant> values;
+    SmallHash values;
     values.insert(sharedValue("isExpanded"), expanded);
     if (!setData(index, values)) {
         return false;
@@ -977,7 +1058,8 @@ void KFileItemModel::expandParentDirectories(const QUrl &url)
 
     auto expandUrlAfterInserted = [this](const QUrl &url) {
         // need to wait for the item to be added to the model
-        QMetaObject::Connection *connection = new QMetaObject::Connection;
+        // but the owning object might get deleted first
+        auto connection = std::make_shared<QMetaObject::Connection>();
         *connection = connect(this, &KFileItemModel::itemsInserted, this, [this, url, connection](const KItemRangeList &ranges) {
             int idx = -1;
             for (const KItemRange &it : ranges) {
@@ -995,7 +1077,6 @@ void KFileItemModel::expandParentDirectories(const QUrl &url)
             if (idx != -1) {
                 setExpanded(idx, true);
                 disconnect(*connection);
-                delete connection;
             }
         });
     };
@@ -1226,6 +1307,26 @@ QList<KFileItemModel::RoleInfo> KFileItemModel::rolesInformation()
     return rolesInfo;
 }
 
+QString KFileItemModel::indexerUnavailableReason(const QUrl &folder)
+{
+#if HAVE_BALOO
+    const Baloo::IndexerConfig config;
+    if (!config.fileIndexingEnabled()) {
+        return i18nc("@info:tooltip", "File Search is disabled. Enable it in System Settings to see this information.");
+    }
+    if (config.onlyBasicIndexing()) {
+        return i18nc("@info:tooltip", "File Search indexes only file names. Enable indexing of file content in System Settings to see this information.");
+    }
+    if (folder.isLocalFile() && !config.shouldBeIndexed(folder.toLocalFile())) {
+        return i18nc("@info:tooltip", "This folder is not indexed by File Search.");
+    }
+    return QString();
+#else
+    Q_UNUSED(folder)
+    return i18nc("@info:tooltip", "This information comes from File Search, which this version of Dolphin was built without.");
+#endif
+}
+
 void KFileItemModel::onGroupedSortingChanged(bool current)
 {
     Q_UNUSED(current)
@@ -1372,6 +1473,11 @@ void KFileItemModel::resortAllItems()
 #ifdef KFILEITEMMODEL_DEBUG
     qCDebug(DolphinDebug) << "[TIME] Resorting of" << itemCount << "items:" << timer.elapsed();
 #endif
+
+    // Unless a reaction to the move above scheduled another resort, the order is now final.
+    if (!m_resortAllItemsTimer->isActive()) {
+        Q_EMIT sortingFinished();
+    }
 }
 
 void KFileItemModel::slotCompleted()
@@ -1632,12 +1738,10 @@ void KFileItemModel::slotRefreshItems(const QList<QPair<KFileItem, KFileItem>> &
             // Keep old values as long as possible if they could not retrieved synchronously yet.
             // The update of the values will be done asynchronously by KFileItemModelRolesUpdater.
             ItemData *const itemData = m_itemData.at(indexForItem);
-            QHashIterator<QByteArray, QVariant> it(retrieveData(newItem, itemData->parent));
-            while (it.hasNext()) {
-                it.next();
-                const QByteArray &role = it.key();
-                if (itemData->values.value(role) != it.value()) {
-                    itemData->values.insert(role, it.value());
+            const SmallHash newData = retrieveData(newItem, itemData->parent);
+            for (const auto &[role, value] : newData) {
+                if (itemData->values.value(role) != value) {
+                    itemData->values.insert(role, value);
                     changedRoles.insert(role);
                 }
             }
@@ -1984,6 +2088,7 @@ void KFileItemModel::prepareItemsForSorting(QList<ItemData *> &itemDataList)
     case PathRole:
     case FolderRole:
     case DeletionTimeRole:
+    case RatingRole:
         // These roles can be determined with retrieveData, and they have to be stored
         // in the QHash "values" for the sorting.
         for (ItemData *itemData : std::as_const(itemDataList)) {
@@ -2021,6 +2126,12 @@ void KFileItemModel::prepareItemsForSorting(QList<ItemData *> &itemDataList)
                 if (item.isDir() || item.isMimeTypeKnown()) {
                     itemData->values = retrieveData(itemData->item, itemData->parent);
                 }
+            }
+        }
+    } else if (typeForRole(rawGroupRole()) == RatingRole && m_sortRole != RatingRole) {
+        for (ItemData *itemData : std::as_const(itemDataList)) {
+            if (itemData->values.isEmpty()) {
+                itemData->values = retrieveData(itemData->item, itemData->parent);
             }
         }
     }
@@ -2078,9 +2189,10 @@ void KFileItemModel::emitItemsChangedAndTriggerResorting(const KItemRangeList &i
 
     // Trigger a resorting if necessary. Note that this can happen even if the sort
     // role has not changed at all because the file name can be used as a fallback.
-    if (changedRoles.contains(sortRole()) || changedRoles.contains(roleForType(NameRole))
+    const bool sortRoleAffected = changedRoles.contains(sortRole()) || changedRoles.contains(roleForType(NameRole))
         || (changedRoles.contains("count") && sortRole() == "size") // "count" is used in the "size" sort role, so this might require a resorting.
-        || (groupedSorting() && !rawGroupRole().isEmpty() && changedRoles.contains(groupRole()))) {
+        || (groupedSorting() && !rawGroupRole().isEmpty() && changedRoles.contains(groupRole()));
+    if (sortRoleAffected) {
         for (const KItemRange &range : itemRanges) {
             bool needsResorting = false;
 
@@ -2121,6 +2233,20 @@ void KFileItemModel::emitItemsChangedAndTriggerResorting(const KItemRangeList &i
         // re-calculate the groups very often if items are updated one by
         // one), but starting m_resortAllItemsTimer is easier.
         m_resortAllItemsTimer->start();
+        return;
+    }
+
+    if (sortRoleAffected) {
+        // The item stayed in place, so no resort was scheduled. Report the order as final once the
+        // event loop unwinds, unless an earlier change still has a resort pending that will report it.
+        QMetaObject::invokeMethod(
+            this,
+            [this]() {
+                if (!m_resortAllItemsTimer->isActive()) {
+                    Q_EMIT sortingFinished();
+                }
+            },
+            Qt::QueuedConnection);
     }
 }
 
@@ -2185,13 +2311,13 @@ QByteArray KFileItemModel::roleForType(RoleType roleType) const
     return roles.value(roleType);
 }
 
-QHash<QByteArray, QVariant> KFileItemModel::retrieveData(const KFileItem &item, const ItemData *parent) const
+SmallHash KFileItemModel::retrieveData(const KFileItem &item, const ItemData *parent) const
 {
     // It is important to insert only roles that are fast to retrieve. E.g.
     // KFileItem::iconName() can be very expensive if the MIME-type is unknown
     // and hence will be retrieved asynchronously by KFileItemModelRolesUpdater.
-    QHash<QByteArray, QVariant> data;
-    data.insert(sharedValue("url"), item.url());
+    SmallHash data;
+    data.reserve(m_roles.count());
 
     const bool isDir = item.isDir();
     if (m_requestRole[IsDirRole] && isDir) {
@@ -2203,8 +2329,9 @@ QHash<QByteArray, QVariant> KFileItemModel::retrieveData(const KFileItem &item, 
     }
 
     if (m_requestRole[IsHiddenRole]) {
-        // all "temporary" file types are identified by glob, currentMimeType is therefore enough.
-        data.insert(sharedValue("isHidden"), item.isHidden() || item.currentMimeType().name() == QStringLiteral("application/x-trash"));
+        const bool isBackup =
+            item.isMimeTypeKnown() ? item.currentMimeType().name() == QLatin1String("application/x-trash") : !isDir && hasBackupName(item.name());
+        data.insert(sharedValue("isHidden"), item.isHidden() || isBackup);
     }
 
     if (m_requestRole[NameRole]) {
@@ -2314,13 +2441,10 @@ QHash<QByteArray, QVariant> KFileItemModel::retrieveData(const KFileItem &item, 
     }
 
     if (item.isMimeTypeKnown()) {
-        QString iconName = item.iconName();
-        if (!QIcon::hasThemeIcon(iconName)) {
-            QMimeType mimeType = QMimeDatabase().mimeTypeForName(item.mimetype());
-            iconName = mimeType.genericIconName();
+        const QString iconName = item.iconName();
+        if (!iconName.isEmpty()) {
+            data.insert(sharedValue("iconName"), iconName);
         }
-
-        data.insert(sharedValue("iconName"), iconName);
 
         if (m_requestRole[TypeRole]) {
             data.insert(sharedValue("type"), item.mimeComment());
@@ -2332,10 +2456,7 @@ QHash<QByteArray, QVariant> KFileItemModel::retrieveData(const KFileItem &item, 
 
     if (m_requestRole[RatingRole] && item.isLocalFile()) {
         KFileMetaData::UserMetaData md(item.localPath());
-        const int rating = md.rating();
-        if (rating > 0) {
-            data.insert(sharedValue("rating"), rating);
-        }
+        data.insert(sharedValue("rating"), md.rating());
     }
 
     return data;
@@ -2350,6 +2471,10 @@ QString KFileItemModel::groupKeyForItem(const ItemData *item, const QByteArray &
         return QDateTime::fromSecsSinceEpoch(item->values.value(role).toLongLong()).date().toString(Qt::ISODate);
     case DeletionTimeRole:
         return item->values.value("deletiontime").toDateTime().date().toString(Qt::ISODate);
+    case PermissionsRole:
+        return item->item.permissionsString();
+    case RatingRole:
+        return QString::number(item->values.value(role, 0).toInt());
     default:
         return item->values.value(role).toString();
     }
@@ -2414,12 +2539,20 @@ bool KFileItemModel::lessThan(const ItemData *a, const ItemData *b, const QColla
 
     if (groupedSorting() && !rawGroupRole().isEmpty() && groupRole() != sortRole()) {
         const QByteArray gRole = groupRole();
-        const QString groupValueA = groupKeyForItem(a, gRole);
-        const QString groupValueB = groupKeyForItem(b, gRole);
-        const int groupResult = stringCompare(groupValueA, groupValueB, collator);
-        if (groupResult != 0) {
-            // Groups are always in ascending order regardless of the sort order setting.
-            return groupResult < 0;
+        if (typeForRole(gRole) == RatingRole) {
+            const int ratingA = a->values.value(gRole, 0).toInt();
+            const int ratingB = b->values.value(gRole, 0).toInt();
+            if (ratingA != ratingB) {
+                return ratingA < ratingB;
+            }
+        } else {
+            const QString groupValueA = groupKeyForItem(a, gRole);
+            const QString groupValueB = groupKeyForItem(b, gRole);
+            const int groupResult = stringCompare(groupValueA, groupValueB, collator);
+            if (groupResult != 0) {
+                // Groups are always in ascending order regardless of the sort order setting.
+                return groupResult < 0;
+            }
         }
     }
 
@@ -2435,8 +2568,7 @@ void KFileItemModel::sort(const QList<KFileItemModel::ItemData *>::iterator &beg
     };
 
     const QByteArray rawRole = rawGroupRole();
-    const bool groupKeyIsString = !rawRole.isEmpty() && groupRole() != sortRole()
-        && isRoleValueNatural(typeForRole(rawRole));
+    const bool groupKeyIsString = !rawRole.isEmpty() && groupRole() != sortRole() && isRoleValueNatural(typeForRole(rawRole));
     // String-based sorts benefit from parallelism; non-string sorts use one thread
     // to avoid non-reentrant comparison functions (bug 312679).
     const bool primaryKeyIsString = m_sortRole == NameRole || isRoleValueNatural(m_sortRole) || groupKeyIsString;
@@ -2551,6 +2683,10 @@ int KFileItemModel::sortRoleCompare(const ItemData *a, const ItemData *b, const 
         break;
     }
 
+    case PermissionsRole:
+        result = QString::compare(itemA.permissionsString(), itemB.permissionsString());
+        break;
+
     case RatingRole:
     case WidthRole:
     case HeightRole:
@@ -2617,23 +2753,25 @@ int KFileItemModel::sortRoleCompare(const ItemData *a, const ItemData *b, const 
     return QString::compare(itemA.url().url(), itemB.url().url(), Qt::CaseSensitive);
 }
 
-int KFileItemModel::stringCompare(const QString &a, const QString &b, const QCollator &collator) const
+int KFileItemModel::stringCompare(const QString &a, const QString &b, const QCollator &prototype) const
 {
-    QMutexLocker collatorLock(s_collatorMutex());
+    const QCollator &collator = collatorForThisThread(prototype);
 
     if (m_naturalSorting) {
-        const int aExtensionSeparator = findExtensionSeparator(a);
-        const int bExtensionSeparator = findExtensionSeparator(b);
-        const int aBaseNameLength = aExtensionSeparator < 0 ? a.length() : aExtensionSeparator;
-        const int bBaseNameLength = bExtensionSeparator < 0 ? b.length() : bExtensionSeparator;
+        const QStringView viewA(a);
+        const QStringView viewB(b);
+        const int aExtensionSeparator = findExtensionSeparator(viewA);
+        const int bExtensionSeparator = findExtensionSeparator(viewB);
+        const int aBaseNameLength = aExtensionSeparator < 0 ? viewA.length() : aExtensionSeparator;
+        const int bBaseNameLength = bExtensionSeparator < 0 ? viewB.length() : bExtensionSeparator;
 
-        const int res = orderingToInt(decimalAwareNaturalCompare(a.left(aBaseNameLength), b.left(bBaseNameLength), collator));
+        const int res = orderingToInt(decimalAwareNaturalCompare(viewA.left(aBaseNameLength), viewB.left(bBaseNameLength), collator));
         if (res != 0 || (aExtensionSeparator < 0 && bExtensionSeparator < 0)) {
             return res;
         }
 
         // baseNames were equal, sort by extension
-        return orderingToInt(decimalAwareNaturalCompare(a.mid(aBaseNameLength), b.mid(bBaseNameLength), collator));
+        return orderingToInt(decimalAwareNaturalCompare(viewA.mid(aBaseNameLength), viewB.mid(bBaseNameLength), collator));
     }
 
     const int result = QString::compare(a, b, collator.caseSensitivity());
@@ -2984,7 +3122,7 @@ QList<QPair<int, QVariant>> KFileItemModel::permissionRoleGroups() const
         }
 
         const ItemData *itemData = m_itemData.at(i);
-        const QString newPermissionsString = itemData->values.value("permissions").toString();
+        const QString newPermissionsString = itemData->item.permissionsString();
         if (newPermissionsString == permissionsString) {
             continue;
         }
@@ -3052,6 +3190,9 @@ QList<QPair<int, QVariant>> KFileItemModel::ratingRoleGroups() const
     for (int i = 0; i <= maxIndex; ++i) {
         if (isChildItem(i)) {
             continue;
+        }
+        if (m_itemData.at(i)->values.isEmpty()) {
+            m_itemData[i]->values = retrieveData(m_itemData.at(i)->item, m_itemData.at(i)->parent);
         }
         const int newGroupValue = m_itemData.at(i)->values.value("rating", 0).toInt();
         if (newGroupValue != groupValue) {

@@ -65,7 +65,7 @@ void KStandardItemListWidgetInformant::calculateItemSizeHints(QVector<std::pair<
 
 qreal KStandardItemListWidgetInformant::preferredRoleColumnWidth(const QByteArray &role, int index, const KItemListView *view) const
 {
-    const QHash<QByteArray, QVariant> values = view->model()->data(index);
+    const SmallHash values = view->model()->data(index);
     const KItemListStyleOption &option = view->styleOption();
 
     const QString text = roleText(role, values);
@@ -110,7 +110,7 @@ bool KStandardItemListWidgetInformant::itemIsLink(int index, const KItemListView
     return false;
 }
 
-QString KStandardItemListWidgetInformant::roleText(const QByteArray &role, const QHash<QByteArray, QVariant> &values, ForUsageAs forUsageAs) const
+QString KStandardItemListWidgetInformant::roleText(const QByteArray &role, const SmallHash &values, ForUsageAs forUsageAs) const
 {
     if (role == "rating") {
         if (forUsageAs == ForUsageAs::DisplayedText) {
@@ -170,6 +170,8 @@ void KStandardItemListWidgetInformant::calculateIconsLayoutItemSizeHints(QVector
         int lineCount = 0;
         bool isElided = false;
         while ((line = layout.createLine()).isValid()) {
+            // QStaticText paints the lines with leading included
+            line.setLeadingIncluded(true);
             line.setLineWidth(maxWidth);
             line.naturalTextWidth();
             textHeight += line.height();
@@ -223,7 +225,7 @@ void KStandardItemListWidgetInformant::calculateCompactLayoutItemSizeHints(QVect
         if (showOnlyTextRole) {
             maximumRequiredWidth = fontMetrics.horizontalAdvance(itemText(index, view));
         } else {
-            const QHash<QByteArray, QVariant> &values = view->model()->data(index);
+            const SmallHash &values = view->model()->data(index);
             for (const QByteArray &role : visibleRoles) {
                 const QString &text = roleText(role, values);
                 const qreal requiredWidth = fontMetrics.horizontalAdvance(text);
@@ -645,7 +647,7 @@ void KStandardItemListWidget::startActivateSoonAnimation(int timeUntilActivation
             wantedIconName = "folder-open";
         }
 
-        QHash<QByteArray, QVariant> itemData{data()};
+        SmallHash itemData{data()};
         if (itemData["iconName"] != wantedIconName) {
             itemData.insert("iconName", wantedIconName);
             setData(itemData);
@@ -654,7 +656,7 @@ void KStandardItemListWidget::startActivateSoonAnimation(int timeUntilActivation
     });
 
     connect(m_activateSoonAnimation, &QObject::destroyed, this, [originalIconName, this]() {
-        QHash<QByteArray, QVariant> itemData{data()};
+        SmallHash itemData{data()};
         if (itemData["iconName"] == "folder-open") {
             itemData.insert("iconName", originalIconName);
             setData(itemData);
@@ -762,12 +764,12 @@ QHash<Qt::Corner, QString> KStandardItemListWidget::overlays() const
     return m_overlays;
 }
 
-QString KStandardItemListWidget::roleText(const QByteArray &role, const QHash<QByteArray, QVariant> &values) const
+QString KStandardItemListWidget::roleText(const QByteArray &role, const SmallHash &values) const
 {
     return static_cast<const KStandardItemListWidgetInformant *>(informant())->roleText(role, values);
 }
 
-void KStandardItemListWidget::dataChanged(const QHash<QByteArray, QVariant> &current, const QSet<QByteArray> &roles)
+void KStandardItemListWidget::dataChanged(const SmallHash &current, const QSet<QByteArray> &roles)
 {
     Q_UNUSED(current)
 
@@ -841,7 +843,6 @@ void KStandardItemListWidget::selectedChanged(bool selected)
 {
     Q_UNUSED(selected)
     updateAdditionalInfoTextColor();
-    m_dirtyContent = true;
 }
 
 void KStandardItemListWidget::pressedChanged(bool pressed)
@@ -976,7 +977,12 @@ void KStandardItemListWidget::hideEvent(QHideEvent *event)
 
 bool KStandardItemListWidget::event(QEvent *event)
 {
-    if (event->type() == QEvent::WindowDeactivate || event->type() == QEvent::WindowActivate || event->type() == QEvent::PaletteChange) {
+    if (event->type() == QEvent::WindowDeactivate || event->type() == QEvent::WindowActivate) {
+        clearHoverCache();
+        if (isPressed()) {
+            invalidateIconCache();
+        }
+    } else if (event->type() == QEvent::PaletteChange) {
         m_dirtyContent = true;
     }
 
@@ -1049,7 +1055,7 @@ void KStandardItemListWidget::triggerCacheRefreshing()
 
     refreshCache();
 
-    const QHash<QByteArray, QVariant> values = data();
+    const SmallHash values = data();
     m_isExpandable = m_supportsItemExpanding && values["isExpandable"].toBool();
     m_isHidden = isHidden();
     m_customizedFont = customizedFont(styleOption().font);
@@ -1071,7 +1077,7 @@ void KStandardItemListWidget::triggerCacheRefreshing()
 void KStandardItemListWidget::updateExpansionArea()
 {
     if (m_supportsItemExpanding) {
-        const QHash<QByteArray, QVariant> values = data();
+        const SmallHash values = data();
         const int expandedParentsCount = values.value("expandedParentsCount", 0).toInt();
         if (expandedParentsCount >= 0) {
             const int widgetIconSize = styleOption().iconSize;
@@ -1108,7 +1114,7 @@ void KStandardItemListWidget::updatePixmapCache()
     const int maxIconWidth = iconOnTop ? widgetSize.width() - 2 * padding : widgetIconSize;
     const int maxIconHeight = widgetIconSize;
 
-    const QHash<QByteArray, QVariant> values = data();
+    const SmallHash values = data();
 
     bool updatePixmap = (m_pixmap.width() != maxIconWidth || m_pixmap.height() != maxIconHeight);
     if (!updatePixmap && m_dirtyContent) {
@@ -1345,7 +1351,7 @@ void KStandardItemListWidget::updateIconsLayoutTextCache()
     //  Additional role 1
     //  Additional role 2
 
-    const QHash<QByteArray, QVariant> values = data();
+    const SmallHash values = data();
 
     const KItemListStyleOption &option = styleOption();
     const qreal padding = option.padding;
@@ -1368,6 +1374,8 @@ void KStandardItemListWidget::updateIconsLayoutTextCache()
     layout.beginLayout();
     int nameLineIndex = 0;
     while ((line = layout.createLine()).isValid()) {
+        // QStaticText paints the lines with leading included
+        line.setLeadingIncluded(true);
         line.setLineWidth(maxWidth);
         nameWidth = qMax(nameWidth, line.naturalTextWidth());
         nameHeight += line.height();
@@ -1464,7 +1472,7 @@ void KStandardItemListWidget::updateCompactLayoutTextCache()
     // | Icon |  Additional role 1
     // +------+  Additional role 2
 
-    const QHash<QByteArray, QVariant> values = data();
+    const SmallHash values = data();
 
     const KItemListStyleOption &option = styleOption();
     const qreal widgetHeight = size().height();
@@ -1516,7 +1524,7 @@ void KStandardItemListWidget::updateDetailsLayoutTextCache()
     m_textRect = QRectF();
 
     const KItemListStyleOption &option = styleOption();
-    const QHash<QByteArray, QVariant> values = data();
+    const SmallHash values = data();
 
     const qreal widgetHeight = size().height();
     const int fontHeight = m_customizedFontMetrics.height();
@@ -1738,7 +1746,11 @@ QRectF KStandardItemListWidget::roleEditingRect(const QByteArray &role) const
 
     QRectF rect(textInfo->pos, textInfo->staticText.size());
     if (m_layout == DetailsLayout) {
-        rect.setWidth(columnWidth(role) - rect.x());
+        if (layoutDirection() == Qt::LeftToRight) {
+            rect.setWidth(columnWidth(role) - rect.x());
+        } else {
+            rect.setX(m_columnWidthSum - columnWidth(role) + leftPadding() + rightPadding());
+        }
     }
 
     return rect;
@@ -1749,9 +1761,12 @@ void KStandardItemListWidget::closeRoleEditor()
     disconnect(m_roleEditor, &KItemListRoleEditor::roleEditingCanceled, this, &KStandardItemListWidget::slotRoleEditingCanceled);
     disconnect(m_roleEditor, &KItemListRoleEditor::roleEditingFinished, this, &KStandardItemListWidget::slotRoleEditingFinished);
 
-    if (m_roleEditor->hasFocus()) {
-        // If the editing was not ended by a FocusOut event, we have
-        // to transfer the keyboard focus back to the KItemListContainer.
+    QWidget *window = m_roleEditor->window();
+    QWidget *windowFocus = window ? window->focusWidget() : nullptr;
+    const bool otherWidgetHasFocus = windowFocus && windowFocus != m_roleEditor && windowFocus != m_roleEditor->viewport();
+    if (!otherWidgetHasFocus) {
+        // If the editing was not ended by transferring focus to another widget in this window,
+        // transfer the keyboard focus back to the KItemListContainer.
         scene()->views()[0]->parentWidget()->setFocus();
     }
 

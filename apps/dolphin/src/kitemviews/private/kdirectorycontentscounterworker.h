@@ -7,17 +7,22 @@
 #ifndef KDIRECTORYCONTENTSCOUNTERWORKER_H
 #define KDIRECTORYCONTENTSCOUNTERWORKER_H
 
+#include "dolphin_export.h"
+
 #include <QMetaType>
 #include <QObject>
 
 class QString;
 
-class KDirectoryContentsCounterWorker : public QObject
+class DOLPHIN_EXPORT KDirectoryContentsCounterWorker : public QObject
 {
     Q_OBJECT
 
 public:
-    enum Option { NoOptions = 0x0, CountHiddenFiles = 0x1 };
+    enum Option {
+        NoOptions = 0x0,
+        CountHiddenFiles = 0x1
+    };
     Q_DECLARE_FLAGS(Options, Option)
 
     explicit KDirectoryContentsCounterWorker(QObject *parent = nullptr);

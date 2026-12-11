@@ -19,10 +19,6 @@
 
 #include <kwidgetsaddons_version.h>
 
-#if HAVE_BALOO
-#include <Baloo/IndexerConfig>
-#endif
-
 #include <QButtonGroup>
 #include <QCheckBox>
 #include <QComboBox>
@@ -36,7 +32,8 @@
 #include <views/viewproperties.h>
 
 ViewPropertiesDialog::ViewPropertiesDialog(DolphinView *dolphinView)
-    : QDialog(dolphinView)
+    // Not to the view, which a switch to or from the columns view destroys during exec().
+    : QDialog(dolphinView->window())
     , m_isDirty(false)
     , m_dolphinView(dolphinView)
     , m_viewProps(nullptr)
@@ -71,6 +68,7 @@ ViewPropertiesDialog::ViewPropertiesDialog(DolphinView *dolphinView)
     m_viewMode->addItem(QIcon::fromTheme(QStringLiteral("view-list-icons")), i18nc("@item:inlistbox", "Icons"), DolphinView::IconsView);
     m_viewMode->addItem(QIcon::fromTheme(QStringLiteral("view-list-details")), i18nc("@item:inlistbox", "Compact"), DolphinView::CompactView);
     m_viewMode->addItem(QIcon::fromTheme(QStringLiteral("view-list-tree")), i18nc("@item:inlistbox", "Details"), DolphinView::DetailsView);
+    m_viewMode->addItem(QIcon::fromTheme(QStringLiteral("view-file-columns")), i18nc("@item:inlistbox", "Columns"), DolphinView::ColumnsView);
 
     m_sortOrder = new QComboBox();
     m_sortOrder->addItem(i18nc("@item:inlistbox Sort", "Ascending"));
@@ -107,11 +105,7 @@ ViewPropertiesDialog::ViewPropertiesDialog(DolphinView *dolphinView)
         }
 
         // Add checkboxes
-        bool indexingEnabled = false;
-#if HAVE_BALOO
-        Baloo::IndexerConfig config;
-        indexingEnabled = config.fileIndexingEnabled();
-#endif
+        const QString indexerReason = KFileItemModel::indexerUnavailableReason(m_dolphinView->url());
 
         m_listWidget = new QListWidget();
         connect(m_listWidget, &QListWidget::itemChanged, this, &ViewPropertiesDialog::slotItemChanged);
@@ -121,11 +115,11 @@ ViewPropertiesDialog::ViewPropertiesDialog(DolphinView *dolphinView)
             QListWidgetItem *item = new QListWidgetItem(info.translation, m_listWidget);
             item->setCheckState(visibleRoles.contains(info.role) ? Qt::Checked : Qt::Unchecked);
 
-            const bool enable =
-                ((!info.requiresBaloo && !info.requiresIndexer) || (info.requiresBaloo) || (info.requiresIndexer && indexingEnabled)) && info.role != "text";
-
-            if (!enable) {
+            if (info.role == "text") {
                 item->setFlags(item->flags() & ~Qt::ItemIsEnabled);
+            } else if (info.requiresIndexer && !indexerReason.isEmpty()) {
+                item->setFlags(item->flags() & ~Qt::ItemIsEnabled);
+                item->setToolTip(indexerReason);
             }
         }
         QLabel *additionalViewOptionsLabel = new QLabel(i18n("Choose what to see on each file or folder:"));
@@ -219,6 +213,11 @@ ViewPropertiesDialog::~ViewPropertiesDialog()
     m_isDirty = false;
     delete m_viewProps;
     m_viewProps = nullptr;
+}
+
+void ViewPropertiesDialog::setView(DolphinView *dolphinView)
+{
+    m_dolphinView = dolphinView;
 }
 
 void ViewPropertiesDialog::accept()
@@ -326,6 +325,11 @@ void ViewPropertiesDialog::applyViewProperties()
         m_viewProps->setVisibleRoles(visibleRoles);
     }
 
+    // A switch to or from the columns view has destroyed the view.
+    if (!m_dolphinView) {
+        return;
+    }
+
     const bool applyToSubFolders = m_applyToSubFolders && m_applyToSubFolders->isChecked();
     if (applyToSubFolders) {
         const QString text(i18nc("@info", "The view properties of all sub-folders will be changed. Do you want to continue?"));
@@ -333,7 +337,7 @@ void ViewPropertiesDialog::applyViewProperties()
             return;
         }
 
-        ViewPropsProgressInfo *info = new ViewPropsProgressInfo(m_dolphinView, m_dolphinView->url(), *m_viewProps);
+        ViewPropsProgressInfo *info = new ViewPropsProgressInfo(m_dolphinView->window(), m_dolphinView->url(), *m_viewProps);
         info->setAttribute(Qt::WA_DeleteOnClose);
         info->setWindowModality(Qt::NonModal);
         info->show();
@@ -345,16 +349,12 @@ void ViewPropertiesDialog::applyViewProperties()
     // are also used as default for new folders.
     const bool useAsDefault = applyToAllFolders || (m_useAsDefault && m_useAsDefault->isChecked());
     if (useAsDefault) {
-        // For directories where no .directory file is available, the .directory
-        // file stored for the global view properties is used as fallback. To update
-        // this file we temporary turn on the global view properties mode.
-        Q_ASSERT(!GeneralSettings::globalViewProps());
-
-        GeneralSettings::setGlobalViewProps(true);
-        ViewProperties defaultProps(m_dolphinView->url());
+        // For directories where no .directory file is available, the .directory file stored for the
+        // global view properties is used as fallback. An empty url holds that file, whichever folder
+        // the view is on, including one that has a style of its own.
+        ViewProperties defaultProps{QUrl()};
         defaultProps.setDirProperties(*m_viewProps);
         defaultProps.save();
-        GeneralSettings::setGlobalViewProps(false);
     }
 
     if (applyToAllFolders) {
@@ -370,7 +370,6 @@ void ViewPropertiesDialog::applyViewProperties()
         settings->save();
     }
 
-    m_dolphinView->setViewMode(m_viewProps->viewMode());
     m_dolphinView->setSortRole(m_viewProps->sortRole());
     m_dolphinView->setSortOrder(m_viewProps->sortOrder());
     m_dolphinView->setSortFoldersFirst(m_viewProps->sortFoldersFirst());
@@ -383,6 +382,9 @@ void ViewPropertiesDialog::applyViewProperties()
     m_viewProps->save();
 
     markAsDirty(false);
+
+    // Last, and through the container, which may replace m_dolphinView.
+    Q_EMIT viewModeChangeRequested(m_viewProps->viewMode());
 }
 
 void ViewPropertiesDialog::loadSettings()
@@ -397,6 +399,9 @@ void ViewPropertiesDialog::loadSettings()
         break;
     case DolphinView::DetailsView:
         m_viewMode->setCurrentIndex(2);
+        break;
+    case DolphinView::ColumnsView:
+        m_viewMode->setCurrentIndex(3);
         break;
     default:
         break;

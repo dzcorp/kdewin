@@ -8,7 +8,6 @@
 
 #include <KConfigGroup>
 #include <KIO/PreviewJob>
-#include <KIconEffect>
 #include <KIconLoader>
 #include <KIconUtils>
 #include <KJobWidgets>
@@ -49,8 +48,6 @@ InformationPanelContent::InformationPanelContent(QWidget *parent)
     , m_metaDataArea(nullptr)
     , m_isVideo(false)
 {
-    parent->installEventFilter(this);
-
     // Initialize timer for disabling an outdated preview with a small
     // delay. This prevents flickering if the new preview can be generated
     // within a very small timeframe.
@@ -85,8 +82,9 @@ InformationPanelContent::InformationPanelContent(QWidget *parent)
     m_nameLabel->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
     m_nameLabel->setTextInteractionFlags(Qt::TextSelectableByMouse);
     m_nameLabel->setFrameShape(QFrame::NoFrame);
-    m_nameLabel->setStyleSheet("background-color: transparent; padding: 0px;");
-    m_nameLabel->setContentsMargins(0, 0, 0, 0); 
+    // dont't paint any background behind the label
+    m_nameLabel->viewport()->setAutoFillBackground(false);
+    m_nameLabel->setContentsMargins(0, 0, 0, 0);
     m_nameLabel->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     m_nameLabel->setVerticalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     QTextDocument *doc = m_nameLabel->document();
@@ -165,6 +163,9 @@ InformationPanelContent::InformationPanelContent(QWidget *parent)
     layout->addWidget(m_configureButtons);
 
     grabGesture(Qt::TapAndHoldGesture);
+
+    parent->installEventFilter(this);
+    m_preview->installEventFilter(this);
 }
 
 InformationPanelContent::~InformationPanelContent()
@@ -192,9 +193,6 @@ void InformationPanelContent::refreshPixmapView()
         m_previewJob->kill();
     }
 
-    // Reset disabled state when starting a new preview job
-    m_disabledPreviewUrl.clear();
-
     // try to get a preview pixmap from the item...
 
     // Mark the currently shown preview as outdated. This is done
@@ -204,8 +202,11 @@ void InformationPanelContent::refreshPixmapView()
 
     const KConfigGroup globalConfig(KSharedConfig::openConfig(), "PreviewSettings");
     const QStringList plugins = globalConfig.readEntry("Plugins", KIO::PreviewJob::defaultPlugins());
-    m_previewJob = new KIO::PreviewJob(KFileItemList() << m_item, QSize(m_preview->width(), m_preview->height()), &plugins);
-    m_previewJob->setScaleType(KIO::PreviewJob::Unscaled);
+    m_previewSize = m_preview->size();
+    m_previewJob = new KIO::PreviewJob(KFileItemList() << m_item, m_previewSize, &plugins);
+    // Asking for a preview to be kept lets it be handed out again for this file until the file changes,
+    // which is told from the time the file was modified and its size.
+    m_previewJob->setScaleType(KIO::PreviewJob::ScaledAndCached);
     m_previewJob->setIgnoreMaximumSize(m_item.isLocalFile() && !m_item.isSlow());
     m_previewJob->setDevicePixelRatio(devicePixelRatioF());
     if (m_previewJob->uiDelegate()) {
@@ -214,6 +215,32 @@ void InformationPanelContent::refreshPixmapView()
 
     connect(m_previewJob.data(), &KIO::PreviewJob::gotPreview, this, &InformationPanelContent::showPreview);
     connect(m_previewJob.data(), &KIO::PreviewJob::failed, this, &InformationPanelContent::showIcon);
+    connect(m_previewJob.data(), &KJob::finished, this, [this]() {
+        // The job is done with, so it is no longer what a request has to wait for.
+        m_previewJob = nullptr;
+        refreshPixmapViewForItsSize();
+    });
+}
+
+void InformationPanelContent::refreshPixmapViewForItsSize()
+{
+    if (m_item.isNull() || !m_preview->isVisible()) {
+        return;
+    }
+
+    // A preview is drawn to fit a viewer smaller than the one it was made for, so only a viewer with more
+    // room than that has anything to gain from another.
+    const QSize size = m_preview->size();
+    if (size.width() <= m_previewSize.width() && size.height() <= m_previewSize.height()) {
+        return;
+    }
+
+    if (m_previewJob) {
+        // One is being made, and the size the viewer has by then is what is asked for next.
+        return;
+    }
+
+    refreshPixmapView();
 }
 
 void InformationPanelContent::refreshPreview()
@@ -330,6 +357,8 @@ bool InformationPanelContent::eventFilter(QObject *obj, QEvent *event)
             // The size of the meta text area has changed. Adjust the fixed
             // width in a way that no horizontal scrollbar needs to be shown.
             m_metaDataWidget->setFixedWidth(resizeEvent->size().width());
+        } else if (obj == m_preview) {
+            refreshPixmapViewForItsSize();
         } else if (obj == parent()) {
             adjustWidgetSizes(resizeEvent->size().width());
         }
@@ -337,7 +366,9 @@ bool InformationPanelContent::eventFilter(QObject *obj, QEvent *event)
     }
 
     case QEvent::Polish:
-        adjustWidgetSizes(parentWidget()->width());
+        if (obj == parent()) {
+            adjustWidgetSizes(parentWidget()->width());
+        }
         break;
 
     default:
@@ -354,6 +385,19 @@ bool InformationPanelContent::event(QEvent *event)
         return true;
     }
     return QWidget::event(event);
+}
+
+void InformationPanelContent::changeEvent(QEvent *event)
+{
+    if (event->type() == QEvent::PaletteChange) {
+        // Folder thumbnails & icons might need to be reset here,
+        // given the icon used as background can be rendered based on the app color palette.
+        if (m_item.isDir() && m_preview->isVisible()) {
+            refreshPixmapView();
+        }
+    }
+
+    QWidget::changeEvent(event);
 }
 
 bool InformationPanelContent::gestureEvent(QGestureEvent *event)
@@ -381,7 +425,6 @@ void InformationPanelContent::showIcon(const KFileItem &item)
     QPixmap pixmap = KIconUtils::addOverlays(icon, item.overlays()).pixmap(m_preview->size(), devicePixelRatioF());
     pixmap.setDevicePixelRatio(devicePixelRatioF());
     m_preview->setPixmap(pixmap);
-    m_disabledPreviewUrl.clear();
 }
 
 void InformationPanelContent::showPreview(const KFileItem &item, const QPixmap &pixmap)
@@ -417,17 +460,7 @@ void InformationPanelContent::markOutdatedPreview()
         // use it until the preview is done
         showIcon(m_item);
     } else {
-        // Only apply disabled effect once per URL to avoid repeated brightening
-        if (m_disabledPreviewUrl == m_item.url()) {
-            return;
-        }
-        m_disabledPreviewUrl = m_item.url();
-
-        QPixmap disabledPixmap = m_preview->pixmap();
-        if (!disabledPixmap.isNull()) {
-            KIconEffect::toDisabled(disabledPixmap);
-            m_preview->setPixmap(disabledPixmap);
-        }
+        m_preview->markOutdated();
     }
 }
 

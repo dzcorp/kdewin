@@ -9,10 +9,13 @@
 
 #include "dolphin_export.h"
 
+#include <QHash>
+#include <QMap>
 #include <QObject>
 #include <QRectF>
 #include <QSet>
 #include <QSizeF>
+#include <QVariant>
 #include <QVector>
 
 class KItemModelBase;
@@ -111,6 +114,15 @@ public:
     QRectF itemRect(int index) const;
 
     /**
+     * @return Position of the item with the index \a index along the
+     *         scrolling direction, counted from the start of the whole
+     *         list rather than from the visible part of it, so with the
+     *         scroll offset still in it. 0 is returned if an invalid
+     *         index is given.
+     */
+    qreal itemScrollPosition(int index) const;
+
+    /**
      * @return Rectangle of the group header for the item with the
      *         index \a index. Note that the layouter does not check
      *         whether the item really has a header: Usually only
@@ -142,6 +154,10 @@ public:
      *         is the first item within a group.
      */
     bool isFirstGroupItem(int itemIndex) const;
+
+    void setCollapsedGroupsData(const QList<QVariant> &collapsedGroupsData);
+    bool isCollapsedGroupFirstItem(int itemIndex) const;
+    bool isCollapsedGroupItem(int itemIndex) const;
 
     /**
      * Marks the layouter as dirty. This means as soon as a property of
@@ -218,6 +234,11 @@ private:
     QSet<int> m_groupItemIndexes;
     qreal m_groupHeaderHeight;
     qreal m_groupHeaderMargin;
+
+    QList<QVariant> m_collapsedGroupsData;
+    QSet<int> m_collapsedGroupFirstIndexes;
+    QMap<int, int> m_collapsedGroupRanges;
+    QHash<int, qreal> m_groupHeaderAbsY;
 
     struct ItemInfo {
         int column;

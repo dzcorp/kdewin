@@ -10,6 +10,7 @@
 #include "dolphin_directoryviewpropertysettings.h"
 #include "dolphin_generalsettings.h"
 #include "dolphindebug.h"
+#include "views/dolphinview.h"
 
 #include <QBuffer>
 #include <QCryptographicHash>
@@ -39,22 +40,33 @@ const char CustomizedDetailsString[] = "CustomizedDetails";
 const char ViewPropertiesFileName[] = ".directory";
 }
 
-ViewPropertySettings *ViewProperties::loadProperties(const QString &folderPath) const
+ViewPropertySettings *ViewProperties::loadProperties(const QString &folderPath, bool *hasStoredProperties) const
 {
     const QString settingsFile = folderPath + QDir::separator() + ViewPropertiesFileName;
+
+    const KFileMetaData::UserMetaData metadata(folderPath);
+    const bool storedInAttribute = metadata.isSupported() && metadata.hasAttribute(MetaDataKey);
+    // Reading the storage answers both what is written down and whether anything is.
+    auto answer = [hasStoredProperties](bool stored, ViewPropertySettings *props) {
+        if (hasStoredProperties) {
+            *hasStoredProperties = stored;
+        }
+        return props;
+    };
 
     std::shared_ptr<QFile> file = std::make_shared<QFile>(settingsFile);
     if (file->exists()) {
         if (!file->open(QIODevice::ReadOnly)) {
             qCWarning(DolphinDebug) << "Could not open file" << file->fileName();
-            return nullptr;
+            return answer(storedInAttribute, nullptr);
         }
     }
 
-    KFileMetaData::UserMetaData metadata(folderPath);
     if (!metadata.isSupported()) {
         auto fileConfig = std::make_unique<KConfig>(file, KConfig::OpenFlag::SimpleConfig);
-        return new ViewPropertySettings(std::move(fileConfig));
+        // The file is the storage here, so it is what says whether a style was chosen.
+        const bool storedInFile = file->exists() && (fileConfig->hasGroup(QStringLiteral("Dolphin")) || fileConfig->hasGroup(QStringLiteral("Settings")));
+        return answer(storedInFile, new ViewPropertySettings(std::move(fileConfig)));
     }
 
     auto buffer = std::make_shared<QBuffer>();
@@ -78,14 +90,14 @@ ViewPropertySettings *ViewProperties::loadProperties(const QString &folderPath) 
 
             auto bufferConfig = std::make_unique<KConfig>(buffer, KConfig::OpenFlag::SimpleConfig);
             bufferConfig->copyFrom(config);
-            return new ViewPropertySettings(std::move(bufferConfig));
+            return answer(true, new ViewPropertySettings(std::move(bufferConfig)));
         }
     }
 
     // load from metadata
     const QString viewPropertiesString = metadata.attribute(MetaDataKey);
     if (viewPropertiesString.isEmpty()) {
-        return nullptr;
+        return answer(storedInAttribute, nullptr);
     }
 
     buffer->setData(viewPropertiesString.toUtf8());
@@ -96,7 +108,7 @@ ViewPropertySettings *ViewProperties::loadProperties(const QString &folderPath) 
 
     auto bufferConfig = std::make_unique<KConfig>(buffer, KConfig::OpenFlag::SimpleConfig);
 
-    return new ViewPropertySettings(std::move(bufferConfig));
+    return answer(true, new ViewPropertySettings(std::move(bufferConfig)));
 }
 
 ViewPropertySettings *ViewProperties::defaultProperties() const
@@ -120,15 +132,156 @@ ViewPropertySettings *ViewProperties::defaultProperties() const
     return props;
 }
 
+void ViewProperties::applyOwnDefaultStyle()
+{
+    switch (m_ownDefaultStyle) {
+    case OwnDefaultStyle::Search: {
+        const QString path = m_url.path();
+
+        if (path == QLatin1String("/images")) {
+            setViewMode(DolphinView::IconsView);
+            setPreviewsShown(true);
+            setVisibleRoles({"text", "dimensions", "imageDateTime"});
+        } else if (path == QLatin1String("/audio")) {
+            setViewMode(DolphinView::DetailsView);
+            setVisibleRoles({"text", "artist", "album", "duration"});
+        } else if (path == QLatin1String("/videos")) {
+            setViewMode(DolphinView::IconsView);
+            setPreviewsShown(true);
+            setVisibleRoles({"text"});
+        } else {
+            setViewMode(DolphinView::DetailsView);
+            setVisibleRoles({"text", "path", "modificationtime"});
+        }
+        break;
+    }
+    case OwnDefaultStyle::Trash:
+        setViewMode(DolphinView::DetailsView);
+        setVisibleRoles({"text", "path", "deletiontime"});
+        break;
+    case OwnDefaultStyle::Snapshots:
+        setViewMode(DolphinView::DetailsView);
+        setSortRole(QByteArrayLiteral("creationtime"));
+        setSortOrder(Qt::DescendingOrder);
+        setGroupedSorting(true);
+        setVisibleRoles({"text", "creationtime", "size"});
+        break;
+    case OwnDefaultStyle::FileSnapshots:
+        setViewMode(DolphinView::DetailsView);
+        setSortRole(QByteArrayLiteral("creationtime"));
+        setSortOrder(Qt::DescendingOrder);
+        setGroupedSorting(true);
+        setVisibleRoles({"text", "modificationtime", "size"});
+        setPreviewsShown(true);
+        setHiddenFilesShown(true);
+        break;
+    case OwnDefaultStyle::RecentDocuments:
+        setSortOrder(Qt::DescendingOrder);
+        setSortFoldersFirst(false);
+        setGroupedSorting(true);
+        setSortRole(QByteArrayLiteral("accesstime"));
+        setViewMode(DolphinView::DetailsView);
+        setVisibleRoles({"text", "path", "accesstime"});
+        break;
+    case OwnDefaultStyle::Downloads:
+        setSortOrder(Qt::DescendingOrder);
+        setSortFoldersFirst(false);
+        setGroupedSorting(true);
+        setSortRole(QByteArrayLiteral("modificationtime"));
+        break;
+    case OwnDefaultStyle::None:
+        m_changedProps = false;
+        break;
+    }
+    setZoomLevel(-1);
+}
+
 void ViewProperties::restoreToDefaults()
 {
     delete m_node;
     m_node = defaultProperties();
+
+    if (m_hasOwnDefaultStyle) {
+        applyOwnDefaultStyle();
+        // Holding nothing written down is what asks for this style, so there is nothing to write.
+        m_changedProps = false;
+        m_hasStoredProperties = false;
+        if (m_autoSave) {
+            forgetStoredProperties();
+        } else {
+            // The caller writes when it is ready, and drops this object where it is not.
+            m_forgetOnSave = true;
+        }
+        return;
+    }
+
     update();
+}
+
+bool ViewProperties::hasSpecialDefaultViewSettings() const
+{
+    return m_hasOwnDefaultStyle;
+}
+
+bool ViewProperties::forgetStoredProperties()
+{
+    // Whatever the storage does with this, the properties in hand are not to be written back.
+    m_changedProps = false;
+
+    bool removed = true;
+
+    KFileMetaData::UserMetaData metaData(m_filePath);
+    if (metaData.isSupported() && metaData.hasAttribute(MetaDataKey)) {
+        const auto result = metaData.setAttribute(MetaDataKey, QString());
+        if (result != KFileMetaData::UserMetaData::NoError) {
+            qCWarning(DolphinDebug) << "could not clear extended attributes for " << m_filePath << "error:" << result;
+            removed = false;
+        }
+    }
+
+    if (!cleanDotDirectoryFile()) {
+        removed = false;
+    }
+
+    if (removed) {
+        m_hasStoredProperties = false;
+    }
+    return removed;
+}
+
+bool ViewProperties::cleanDotDirectoryFile() const
+{
+    const QString settingsFile = m_filePath + QDir::separator() + ViewPropertiesFileName;
+    if (!QFile::exists(settingsFile)) {
+        return true;
+    }
+
+    qCDebug(DolphinDebug) << "cleaning .directory" << settingsFile;
+    KConfig cfg(settingsFile, KConfig::OpenFlag::SimpleConfig);
+    const auto groupList = cfg.groupList();
+    for (const auto &group : groupList) {
+        if (group == QStringLiteral("Dolphin") || group == QStringLiteral("Settings")) {
+            cfg.deleteGroup(group);
+        }
+    }
+    if (cfg.groupList().isEmpty()) {
+        return QFile::remove(settingsFile);
+    }
+    if (cfg.isDirty()) {
+        return cfg.sync();
+    }
+    return true;
 }
 
 bool ViewProperties::isDefaults() const
 {
+    if (m_hasOwnDefaultStyle) {
+        // Such a folder is read with the style it comes with while nothing is written down for it,
+        // so that is what being at its default means here. A change made since counts as well, since
+        // it is what will be written down.
+        return !m_hasStoredProperties && !m_changedProps;
+    }
+
     const auto defaultProps = defaultProperties();
     auto cleanup = qScopeGuard([&defaultProps]() {
         delete defaultProps;
@@ -153,43 +306,67 @@ ViewProperties::ViewProperties(const QUrl &url)
     : m_changedProps(false)
     , m_autoSave(true)
     , m_hasOwnDefaultStyle(false)
+    , m_hasStoredProperties(false)
+    , m_ownDefaultStyle(OwnDefaultStyle::None)
+    , m_url(url)
     , m_node(nullptr)
 {
     GeneralSettings *settings = GeneralSettings::self();
     const bool useGlobalViewProps = settings->globalViewProps() || url.isEmpty();
-    bool useSearchView = false;
-    bool useTrashView = false;
-    bool useRecentDocumentsView = false;
-    bool useDownloadsView = false;
+
+    if (url.isLocalFile() && url.toLocalFile() == QStandardPaths::writableLocation(QStandardPaths::DownloadLocation)) {
+        m_ownDefaultStyle = OwnDefaultStyle::Downloads;
+    }
 
     // We try and save it to the file .directory in the directory being viewed.
     // If the directory is not writable by the user or the directory is not local,
     // we store the properties information in a local file.
     if (url.scheme().contains(QLatin1String("search"))) {
         m_filePath = destinationDir(QStringLiteral("search/")) + directoryHashForUrl(url);
-        useSearchView = true;
+        m_ownDefaultStyle = OwnDefaultStyle::Search;
     } else if (url.scheme() == QLatin1String("trash")) {
         m_filePath = destinationDir(QStringLiteral("trash"));
-        useTrashView = true;
+        m_ownDefaultStyle = OwnDefaultStyle::Trash;
     } else if (url.scheme() == QLatin1String("recentlyused")) {
         m_filePath = destinationDir(QStringLiteral("recentlyused"));
-        useRecentDocumentsView = true;
+        m_ownDefaultStyle = OwnDefaultStyle::RecentDocuments;
     } else if (url.scheme() == QLatin1String("timeline")) {
         m_filePath = destinationDir(QStringLiteral("timeline"));
-        useRecentDocumentsView = true;
-    } else if (useGlobalViewProps) {
+        m_ownDefaultStyle = OwnDefaultStyle::RecentDocuments;
+    } else if (url.scheme() == QLatin1String("snapshot")) {
+        const auto mode = url.path().section(QChar('/'), 0, 0, QString::SectionSkipEmpty);
+        if (mode == QLatin1String("file")) {
+            m_ownDefaultStyle = OwnDefaultStyle::FileSnapshots;
+            m_filePath = destinationDir(QStringLiteral("snapshot_file"));
+        } else {
+            const auto numComponents = url.adjusted(QUrl::StripTrailingSlash).path().count(QChar('/'));
+            qDebug() << numComponents;
+            if (numComponents == 2) {
+                // snapshot:// /subvolume/{subvolumeId}
+                m_ownDefaultStyle = OwnDefaultStyle::Snapshots;
+                m_filePath = destinationDir(QStringLiteral("snapshot_subvolume"));
+            }
+        }
+    } else if (useGlobalViewProps && m_ownDefaultStyle == OwnDefaultStyle::None) {
         m_filePath = destinationDir(QStringLiteral("global"));
     } else if (url.isLocalFile()) {
         m_filePath = url.toLocalFile();
+        const QString localPath = m_filePath;
+
+        // Resolve symlinks (bug 477662).
+        const QFileInfo dirInfo(m_filePath);
+        if (const QString canonicalPath = dirInfo.canonicalFilePath(); !canonicalPath.isEmpty()) {
+            m_filePath = canonicalPath;
+        }
+        const QUrl canonicalUrl = QUrl::fromLocalFile(m_filePath);
 
         bool useDestinationDir = !isPartOfHome(m_filePath);
         if (!useDestinationDir) {
-            const KFileItem fileItem(url);
+            const KFileItem fileItem(canonicalUrl);
             useDestinationDir = fileItem.isSlow();
         }
 
         if (!useDestinationDir) {
-            const QFileInfo dirInfo(m_filePath);
             const QFileInfo fileInfo(m_filePath + QDir::separator() + ViewPropertiesFileName);
             bool dirWritable = dirInfo.isWritable();
 #ifdef Q_OS_WIN
@@ -202,80 +379,68 @@ ViewProperties::ViewProperties(const QUrl &url)
         }
 
         if (useDestinationDir) {
+            m_filePath = destinationDir(QStringLiteral("local/")) + directoryHashForUrl(canonicalUrl);
+
+            // Migration: properties for such folders used to be stored under the
+            // full local path, which could exceed path-length limits and exposed
+            // the path in the storage location. Move an existing entry to the
+            // hashed location once.
+            // TODO: remove this block after 2028-06, once Debian 14 (Forky)
+            // has shipped and users have had time to migrate.
+            if (!QFileInfo::exists(m_filePath)) {
 #ifdef Q_OS_WIN
-            // m_filePath probably begins with C:/ - the colon is not a valid character for paths though
-            m_filePath = QDir::separator() + m_filePath.remove(QLatin1Char(':'));
+                // The old path had the drive colon stripped to keep it valid.
+                const QString oldPath = destinationDir(QStringLiteral("local")) + QDir::separator() + QString(localPath).remove(QLatin1Char(':'));
+#else
+                const QString oldPath = destinationDir(QStringLiteral("local")) + localPath;
 #endif
-            m_filePath = destinationDir(QStringLiteral("local")) + m_filePath;
+                if (QFileInfo::exists(oldPath)) {
+                    QDir().rename(oldPath, m_filePath);
+                }
+            }
         }
 
-        if (m_filePath == QStandardPaths::writableLocation(QStandardPaths::DownloadLocation)) {
-            useDownloadsView = true;
-        }
     } else {
-        m_filePath = destinationDir(QStringLiteral("remote")) + m_filePath;
+        m_filePath = destinationDir(QStringLiteral("remote/")) + directoryHashForUrl(url);
     }
 
-    m_hasOwnDefaultStyle = useSearchView || useTrashView || useRecentDocumentsView || useDownloadsView;
+    m_hasOwnDefaultStyle = m_ownDefaultStyle != OwnDefaultStyle::None;
 
-    auto propsOpt = loadProperties(m_filePath);
+    // loadProperties() answers with a settings object whether or not anything is written down, so it
+    // says which of the two it is rather than the storage being read a second time.
+    auto propsOpt = loadProperties(m_filePath, &m_hasStoredProperties);
 
     bool useDefaultSettings =
         // If the props timestamp is too old,
         // use default values instead.
-        (propsOpt && (!useGlobalViewProps || m_hasOwnDefaultStyle) && propsOpt->timestamp() < settings->viewPropsTimestamp())
+        (propsOpt && m_hasStoredProperties && (!useGlobalViewProps || m_hasOwnDefaultStyle) && propsOpt->timestamp() < settings->viewPropsTimestamp())
         // When global view props is on and this is a special folder (search, trash,
         // recents/timeline, downloads), only apply defaults on the first visit.
         // On subsequent visits the user's saved properties should be preserved.
         || (useGlobalViewProps && !m_hasOwnDefaultStyle);
 
+    // What loadProperties() answered with is what save() writes through, so it is kept whenever
+    // there is one, even where nothing is written down yet.
     if (propsOpt) {
         m_node = propsOpt;
     } else {
-        // no settings found for m_filepath, load defaults
         m_node = defaultProperties();
+        useDefaultSettings = true;
+    }
+
+    if (!m_hasStoredProperties) {
+        // Nothing is written down for m_filePath, so the folder is read with the style it comes with.
         useDefaultSettings = true;
     }
 
     // default values for special directories
     if (useDefaultSettings) {
-        if (useSearchView) {
-            const QString path = url.path();
+        applyOwnDefaultStyle();
 
-            if (path == QLatin1String("/images")) {
-                setViewMode(DolphinView::IconsView);
-                setPreviewsShown(true);
-                setVisibleRoles({"text", "dimensions", "imageDateTime"});
-            } else if (path == QLatin1String("/audio")) {
-                setViewMode(DolphinView::DetailsView);
-                setVisibleRoles({"text", "artist", "album", "duration"});
-            } else if (path == QLatin1String("/videos")) {
-                setViewMode(DolphinView::IconsView);
-                setPreviewsShown(true);
-                setVisibleRoles({"text"});
-            } else {
-                setViewMode(DolphinView::DetailsView);
-                setVisibleRoles({"text", "path", "modificationtime"});
-            }
-        } else if (useTrashView) {
-            setViewMode(DolphinView::DetailsView);
-            setVisibleRoles({"text", "path", "deletiontime"});
-        } else if (useRecentDocumentsView || useDownloadsView) {
-            setSortOrder(Qt::DescendingOrder);
-            setSortFoldersFirst(false);
-            setGroupedSorting(true);
-
-            if (useRecentDocumentsView) {
-                setSortRole(QByteArrayLiteral("accesstime"));
-                setViewMode(DolphinView::DetailsView);
-                setVisibleRoles({"text", "path", "accesstime"});
-            } else {
-                setSortRole(QByteArrayLiteral("modificationtime"));
-            }
-        } else {
+        if (m_hasOwnDefaultStyle && !m_hasStoredProperties) {
+            // Holding nothing written down is what asks for this style, so there is nothing to save.
             m_changedProps = false;
         }
-        setZoomLevel(-1);
     }
 
     if (m_node->version() < CurrentViewPropertiesVersion) {
@@ -339,7 +504,7 @@ void ViewProperties::setViewMode(DolphinView::Mode mode)
 
 DolphinView::Mode ViewProperties::viewMode() const
 {
-    const int mode = qBound(0, m_node->viewMode(), 2);
+    const int mode = qBound(0, m_node->viewMode(), 3);
     return static_cast<DolphinView::Mode>(mode);
 }
 
@@ -589,6 +754,8 @@ bool ViewProperties::isAutoSaveEnabled() const
 void ViewProperties::update()
 {
     m_changedProps = true;
+    // A style chosen after a restore is what gets written, rather than the removal it asked for.
+    m_forgetOnSave = false;
     m_node->setTimestamp(QDateTime::currentDateTime());
 }
 
@@ -596,24 +763,11 @@ void ViewProperties::save()
 {
     qCDebug(DolphinDebug) << "Saving view-properties to" << m_filePath;
 
-    auto cleanDotDirectoryFile = [this]() {
-        const QString settingsFile = m_filePath + QDir::separator() + ViewPropertiesFileName;
-        if (QFile::exists(settingsFile)) {
-            qCDebug(DolphinDebug) << "cleaning .directory" << settingsFile;
-            KConfig cfg(settingsFile, KConfig::OpenFlag::SimpleConfig);
-            const auto groupList = cfg.groupList();
-            for (const auto &group : groupList) {
-                if (group == QStringLiteral("Dolphin") || group == QStringLiteral("Settings")) {
-                    cfg.deleteGroup(group);
-                }
-            }
-            if (cfg.groupList().isEmpty()) {
-                QFile::remove(settingsFile);
-            } else if (cfg.isDirty()) {
-                cfg.sync();
-            }
-        }
-    };
+    if (m_forgetOnSave) {
+        m_forgetOnSave = false;
+        forgetStoredProperties();
+        return;
+    }
 
     // ensures the destination dir exists, in case we don't write metadata directly on the folder
     QDir destinationDir(m_filePath);
@@ -630,6 +784,7 @@ void ViewProperties::save()
         m_node->save();
 
         m_changedProps = false;
+        m_hasStoredProperties = true;
         return;
     }
     const auto items = m_node->items();
@@ -659,14 +814,7 @@ void ViewProperties::save()
     delete defaultConfig;
 
     if (allDefault) {
-        if (metaData.hasAttribute(MetaDataKey)) {
-            qCDebug(DolphinDebug) << "clearing extended attributes for " << m_filePath;
-            const auto result = metaData.setAttribute(MetaDataKey, QString());
-            if (result != KFileMetaData::UserMetaData::NoError) {
-                qCWarning(DolphinDebug) << "could not clear extended attributes for " << m_filePath << "error:" << result;
-            }
-        }
-        cleanDotDirectoryFile();
+        forgetStoredProperties();
         return;
     }
 
@@ -724,6 +872,7 @@ void ViewProperties::save()
     cleanDotDirectoryFile();
 
     m_changedProps = false;
+    m_hasStoredProperties = true;
 }
 
 QString ViewProperties::destinationDir(const QString &subDir) const
@@ -746,6 +895,9 @@ QString ViewProperties::viewModePrefix() const
         break;
     case DolphinView::DetailsView:
         prefix = QStringLiteral("Details_");
+        break;
+    case DolphinView::ColumnsView:
+        prefix = QStringLiteral("Columns_");
         break;
     default:
         qCWarning(DolphinDebug) << "Unknown view-mode of the view properties";

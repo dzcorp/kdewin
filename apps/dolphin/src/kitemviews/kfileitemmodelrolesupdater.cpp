@@ -20,6 +20,7 @@
 #include <KJobWidgets>
 #include <KOverlayIconPlugin>
 #include <KPluginMetaData>
+#include <KSambaShare>
 #include <KSharedConfig>
 
 #include "dolphin_contentdisplaysettings.h"
@@ -33,13 +34,23 @@
 #include <QApplication>
 #include <QElapsedTimer>
 #include <QFileInfo>
+#include <QImage>
 #include <QPainter>
 #include <QPluginLoader>
+#include <QPointer>
 #include <QScopedValueRollback>
 #include <QTimer>
 #include <chrono>
 
 using namespace std::chrono_literals;
+
+namespace
+{
+// A file that changes again within this time, such as one being downloaded, is resolved once it
+// has not changed for that long. The directory lister reports a file that is being written
+// about every 500 ms.
+constexpr auto ChangedItemQuietTime = 2s;
+}
 
 // #define KFILEITEMMODELROLESUPDATER_DEBUG
 
@@ -104,11 +115,9 @@ KFileItemModelRolesUpdater::KFileItemModelRolesUpdater(KFileItemModel *model, QO
     connect(m_model, &KFileItemModel::itemsMoved, this, &KFileItemModelRolesUpdater::slotItemsMoved);
     connect(m_model, &KFileItemModel::sortRoleChanged, this, &KFileItemModelRolesUpdater::slotSortRoleChanged);
 
-    // Use a timer to prevent that each call of slotItemsChanged() results in a synchronous
-    // resolving of the roles. Postpone the resolving until no update has been done for 100 ms.
     m_recentlyChangedItemsTimer = new QTimer(this);
-    m_recentlyChangedItemsTimer->setInterval(100ms);
     m_recentlyChangedItemsTimer->setSingleShot(true);
+    m_changeClock.start();
     connect(m_recentlyChangedItemsTimer, &QTimer::timeout, this, &KFileItemModelRolesUpdater::resolveRecentlyChangedItems);
 
     m_resolvableRoles.insert("size");
@@ -279,6 +288,24 @@ void KFileItemModelRolesUpdater::setPaused(bool paused)
     }
 }
 
+void KFileItemModelRolesUpdater::resetFolderPreviews()
+{
+    SmallHash resetData;
+    resetData.insert("iconPixmap", QPixmap());
+    resetData.insert("hoverSequencePixmaps", QVariant::fromValue(QVector<QPixmap>()));
+
+    for (int index = 0; index <= m_model->count(); ++index) {
+        if (m_model->fileItem(index).isDir()) {
+            const auto data = m_model->data(index);
+            if (data.contains("iconPixmap") || data.contains("hoverSequencePixmaps")) {
+                setModelData(index, resetData);
+            }
+        }
+    }
+
+    updateAllPreviews();
+}
+
 void KFileItemModelRolesUpdater::setRoles(const QSet<QByteArray> &roles)
 {
     if (m_roles != roles) {
@@ -436,6 +463,7 @@ void KFileItemModelRolesUpdater::slotItemsRemoved(const KItemRangeList &itemRang
         m_pendingIndexes.clear();
         m_pendingPreviewItems.clear();
         m_recentlyChangedItems.clear();
+        m_lastChangeTimes.clear();
         m_recentlyChangedItemsTimer->stop();
         m_changedItems.clear();
         m_hoverSequenceLoadedItems.clear();
@@ -498,25 +526,30 @@ void KFileItemModelRolesUpdater::slotItemsChanged(const KItemRangeList &itemRang
         return;
     }
 
-    // Find out if slotItemsChanged() has been done recently. If that is the
-    // case, resolving the roles is postponed until a timer has exceeded
-    // to prevent expensive repeated updates if files are updated frequently.
-    const bool itemsChangedRecently = m_recentlyChangedItemsTimer->isActive();
-
-    QSet<KFileItem> &targetSet = itemsChangedRecently ? m_recentlyChangedItems : m_changedItems;
-
+    const qint64 now = m_changeClock.elapsed();
+    const qint64 quietTime = std::chrono::milliseconds(ChangedItemQuietTime).count();
+    bool resolveNow = false;
     for (const KItemRange &itemRange : itemRanges) {
         int index = itemRange.index;
         for (int count = itemRange.count; count > 0; --count) {
             const KFileItem item = m_model->fileItem(index);
-            targetSet.insert(item);
+            const auto lastChange = m_lastChangeTimes.constFind(item.url());
+            const bool changedRecently = lastChange != m_lastChangeTimes.constEnd() && now - *lastChange < quietTime;
+            m_lastChangeTimes.insert(item.url(), now);
+            if (changedRecently) {
+                m_recentlyChangedItems.insert(item);
+            } else {
+                m_changedItems.insert(item);
+                resolveNow = true;
+            }
             ++index;
         }
     }
 
-    m_recentlyChangedItemsTimer->start();
-
-    if (!itemsChangedRecently) {
+    if (!m_recentlyChangedItems.isEmpty() && !m_recentlyChangedItemsTimer->isActive()) {
+        m_recentlyChangedItemsTimer->start(ChangedItemQuietTime);
+    }
+    if (resolveNow) {
         updateChangedItems();
     }
 }
@@ -558,7 +591,7 @@ void KFileItemModelRolesUpdater::slotSortRoleChanged(const QByteArray &current, 
     }
 }
 
-void KFileItemModelRolesUpdater::slotGotPreview(const KFileItem &item, const QPixmap &pixmap)
+void KFileItemModelRolesUpdater::slotGotPreview(const KFileItem &item, const QImage &image)
 {
     if (m_state != PreviewJobRunning) {
         return;
@@ -571,8 +604,8 @@ void KFileItemModelRolesUpdater::slotGotPreview(const KFileItem &item, const QPi
         return;
     }
 
-    QHash<QByteArray, QVariant> data = rolesData(item, index);
-    data.insert("iconPixmap", transformPreviewPixmap(pixmap));
+    SmallHash data = rolesData(item, index);
+    data.insert("iconPixmap", transformPreviewImage(image));
     data.insert("supportsSequencing", m_previewJob->handlesSequences());
 
     setModelData(index, data);
@@ -592,7 +625,7 @@ void KFileItemModelRolesUpdater::slotPreviewFailed(const KFileItem &item)
 
     const int index = m_model->index(item);
     if (index >= 0) {
-        QHash<QByteArray, QVariant> data;
+        SmallHash data;
         data.insert("iconPixmap", QPixmap());
 
         setModelData(index, data);
@@ -621,14 +654,14 @@ void KFileItemModelRolesUpdater::slotPreviewJobFinished()
     }
 }
 
-void KFileItemModelRolesUpdater::slotHoverSequenceGotPreview(const KFileItem &item, const QPixmap &pixmap)
+void KFileItemModelRolesUpdater::slotHoverSequenceGotPreview(const KFileItem &item, const QImage &image)
 {
     const int index = m_model->index(item);
     if (index < 0) {
         return;
     }
 
-    QHash<QByteArray, QVariant> data = m_model->data(index);
+    SmallHash data = m_model->data(index);
     QVector<QPixmap> pixmaps = data["hoverSequencePixmaps"].value<QVector<QPixmap>>();
     const int loadedIndex = pixmaps.size();
 
@@ -648,7 +681,7 @@ void KFileItemModelRolesUpdater::slotHoverSequenceGotPreview(const KFileItem &it
     if (wap < 0.0f || loadedIndex < static_cast<int>(wap)) {
         // Add the preview to the model data
 
-        const QPixmap scaledPixmap = transformPreviewPixmap(pixmap);
+        const QPixmap scaledPixmap = transformPreviewImage(image);
 
         pixmaps.append(scaledPixmap);
         data["hoverSequencePixmaps"] = QVariant::fromValue(pixmaps);
@@ -674,7 +707,7 @@ void KFileItemModelRolesUpdater::slotHoverSequencePreviewFailed(const KFileItem 
 
     static const int numRetries = 2;
 
-    QHash<QByteArray, QVariant> data = m_model->data(index);
+    SmallHash data = m_model->data(index);
     QVector<QPixmap> pixmaps = data["hoverSequencePixmaps"].value<QVector<QPixmap>>();
 
     qCDebug(DolphinDebug).nospace() << "Failed to generate hover sequence preview #" << pixmaps.size() << " for file " << item.url().toString() << " (attempt "
@@ -788,7 +821,7 @@ void KFileItemModelRolesUpdater::resolveNextPendingRoles()
         if (m_clearPreviews) {
             // Only go through the list if there are items which might still have previews.
             if (m_finishedItems.count() != m_model->count()) {
-                QHash<QByteArray, QVariant> data;
+                SmallHash data;
                 data.insert("iconPixmap", QPixmap());
                 data.insert("hoverSequencePixmaps", QVariant::fromValue(QVector<QPixmap>()));
 
@@ -809,8 +842,27 @@ void KFileItemModelRolesUpdater::resolveNextPendingRoles()
 
 void KFileItemModelRolesUpdater::resolveRecentlyChangedItems()
 {
-    m_changedItems += m_recentlyChangedItems;
-    m_recentlyChangedItems.clear();
+    const qint64 now = m_changeClock.elapsed();
+    const qint64 quietTime = std::chrono::milliseconds(ChangedItemQuietTime).count();
+    qint64 nextCheck = quietTime;
+    for (auto it = m_recentlyChangedItems.begin(); it != m_recentlyChangedItems.end();) {
+        const qint64 quietFor = now - m_lastChangeTimes.value(it->url());
+        if (quietFor >= quietTime) {
+            m_changedItems.insert(*it);
+            it = m_recentlyChangedItems.erase(it);
+        } else {
+            nextCheck = qMin(nextCheck, quietTime - quietFor);
+            ++it;
+        }
+    }
+    // A change after the quiet time counts as a first change again.
+    m_lastChangeTimes.removeIf([now, quietTime](const auto &entry) {
+        return now - entry.value() >= quietTime;
+    });
+
+    if (!m_recentlyChangedItems.isEmpty()) {
+        m_recentlyChangedItemsTimer->start(std::chrono::milliseconds(nextCheck));
+    }
     updateChangedItems();
 }
 
@@ -837,7 +889,7 @@ void KFileItemModelRolesUpdater::applyChangedBalooRolesForItem(const KFileItem &
     file.load();
 
     const KBalooRolesProvider &rolesProvider = KBalooRolesProvider::instance();
-    QHash<QByteArray, QVariant> data;
+    SmallHash data;
 
     const auto roles = rolesProvider.roles();
     for (const QByteArray &role : roles) {
@@ -847,10 +899,9 @@ void KFileItemModelRolesUpdater::applyChangedBalooRolesForItem(const KFileItem &
         data.insert(role, QVariant());
     }
 
-    QHashIterator<QByteArray, QVariant> it(rolesProvider.roleValues(file, m_roles));
-    while (it.hasNext()) {
-        it.next();
-        data.insert(it.key(), it.value());
+    const SmallHash roleValues = rolesProvider.roleValues(file, m_roles);
+    for (const auto &[key, value] : roleValues) {
+        data.insert(key, value);
     }
 
     const int index = m_model->index(item);
@@ -870,7 +921,7 @@ void KFileItemModelRolesUpdater::slotDirectoryContentsCountReceived(const QStrin
     if (getSizeRole || getIsExpandableRole) {
         const int index = m_model->index(QUrl::fromLocalFile(path));
         if (index >= 0) {
-            QHash<QByteArray, QVariant> data;
+            SmallHash data;
 
             if (getSizeRole) {
                 data.insert("count", count);
@@ -980,55 +1031,58 @@ void KFileItemModelRolesUpdater::startPreviewJob()
         KJobWidgets::setWindow(job, qApp->activeWindow());
     }
 
-    connect(job, &KIO::PreviewJob::gotPreview, this, &KFileItemModelRolesUpdater::slotGotPreview);
+    connect(job, &KIO::PreviewJob::generated, this, &KFileItemModelRolesUpdater::slotGotPreview);
     connect(job, &KIO::PreviewJob::failed, this, &KFileItemModelRolesUpdater::slotPreviewFailed);
     connect(job, &KIO::PreviewJob::finished, this, &KFileItemModelRolesUpdater::slotPreviewJobFinished);
 
     m_previewJob = job;
 }
 
-QPixmap KFileItemModelRolesUpdater::transformPreviewPixmap(const QPixmap &pixmap)
+QPixmap KFileItemModelRolesUpdater::transformPreviewImage(const QImage &image)
 {
-    QPixmap scaledPixmap = pixmap;
-
-    if (pixmap.isNull()) {
-        return scaledPixmap;
+    if (image.isNull()) {
+        return QPixmap();
     }
 
-    if (!pixmap.hasAlpha() && m_iconSize.width() > KIconLoader::SizeSmallMedium && m_iconSize.height() > KIconLoader::SizeSmallMedium) {
+    QImage scaledImage = image;
+
+    if (!image.hasAlphaChannel() && m_iconSize.width() > KIconLoader::SizeSmallMedium && m_iconSize.height() > KIconLoader::SizeSmallMedium) {
         if (m_enlargeSmallPreviews) {
-            KPixmapModifier::applyFrame(scaledPixmap, m_iconSize);
+            KPixmapModifier::applyFrame(scaledImage, m_iconSize);
         } else {
             // Assure that small previews don't get enlarged. Instead they
             // should be shown centered within the frame.
             const QSize contentSize = KPixmapModifier::sizeInsideFrame(m_iconSize);
-            const bool enlargingRequired = scaledPixmap.width() < contentSize.width() && scaledPixmap.height() < contentSize.height();
+            const bool enlargingRequired = scaledImage.width() < contentSize.width() && scaledImage.height() < contentSize.height();
             if (enlargingRequired) {
-                QSize frameSize = scaledPixmap.size() / scaledPixmap.devicePixelRatio();
+                QSize frameSize = scaledImage.size() / scaledImage.devicePixelRatio();
                 frameSize.scale(m_iconSize, Qt::KeepAspectRatio);
 
-                QPixmap largeFrame(frameSize);
+                QImage largeFrame(frameSize, QImage::Format_ARGB32_Premultiplied);
                 largeFrame.fill(Qt::transparent);
 
                 KPixmapModifier::applyFrame(largeFrame, frameSize);
 
                 QPainter painter(&largeFrame);
-                painter.drawPixmap((largeFrame.width() - scaledPixmap.width() / scaledPixmap.devicePixelRatio()) / 2,
-                                   (largeFrame.height() - scaledPixmap.height() / scaledPixmap.devicePixelRatio()) / 2,
-                                   scaledPixmap);
-                scaledPixmap = largeFrame;
+                painter.drawImage((largeFrame.width() - scaledImage.width() / scaledImage.devicePixelRatio()) / 2,
+                                  (largeFrame.height() - scaledImage.height() / scaledImage.devicePixelRatio()) / 2,
+                                  scaledImage);
+                painter.end();
+                scaledImage = largeFrame;
             } else {
                 // The image must be shrunk as it is too large to fit into
                 // the available icon size
-                KPixmapModifier::applyFrame(scaledPixmap, m_iconSize);
+                KPixmapModifier::applyFrame(scaledImage, m_iconSize);
             }
         }
     } else {
-        KPixmapModifier::scale(scaledPixmap, m_iconSize * m_devicePixelRatio);
-        scaledPixmap.setDevicePixelRatio(m_devicePixelRatio);
+        KPixmapModifier::scale(scaledImage, m_iconSize * m_devicePixelRatio);
+        scaledImage.setDevicePixelRatio(m_devicePixelRatio);
     }
 
-    return scaledPixmap;
+    QPixmap result = QPixmap::fromImage(scaledImage);
+    result.setDevicePixelRatio(scaledImage.devicePixelRatio());
+    return result;
 }
 
 QSize KFileItemModelRolesUpdater::cacheSize()
@@ -1055,7 +1109,7 @@ void KFileItemModelRolesUpdater::loadNextHoverSequencePreview()
     // We generate the next few sequence indices in advance (buffering)
     const int maxSeqIdx = m_hoverSequenceIndex + 5;
 
-    QHash<QByteArray, QVariant> data = m_model->data(index);
+    SmallHash data = m_model->data(index);
 
     if (!data.contains("hoverSequencePixmaps")) {
         // The pixmap at index 0 isn't used ("iconPixmap" will be used instead)
@@ -1082,13 +1136,14 @@ void KFileItemModelRolesUpdater::loadNextHoverSequencePreview()
     }
 
     KIO::PreviewJob *job = new KIO::PreviewJob({m_hoverSequenceItem}, cacheSize(), &m_enabledPlugins);
+    job->setDevicePixelRatio(m_devicePixelRatio);
 
     job->setSequenceIndex(loadSeqIdx);
     if (job->uiDelegate()) {
         KJobWidgets::setWindow(job, qApp->activeWindow());
     }
 
-    connect(job, &KIO::PreviewJob::gotPreview, this, &KFileItemModelRolesUpdater::slotHoverSequenceGotPreview);
+    connect(job, &KIO::PreviewJob::generated, this, &KFileItemModelRolesUpdater::slotHoverSequenceGotPreview);
     connect(job, &KIO::PreviewJob::failed, this, &KFileItemModelRolesUpdater::slotHoverSequencePreviewFailed);
     connect(job, &KIO::PreviewJob::finished, this, &KFileItemModelRolesUpdater::slotHoverSequencePreviewJobFinished);
 
@@ -1098,7 +1153,7 @@ void KFileItemModelRolesUpdater::loadNextHoverSequencePreview()
 void KFileItemModelRolesUpdater::killHoverSequencePreviewJob()
 {
     if (m_hoverSequencePreviewJob) {
-        disconnect(m_hoverSequencePreviewJob, &KIO::PreviewJob::gotPreview, this, &KFileItemModelRolesUpdater::slotHoverSequenceGotPreview);
+        disconnect(m_hoverSequencePreviewJob, &KIO::PreviewJob::generated, this, &KFileItemModelRolesUpdater::slotHoverSequenceGotPreview);
         disconnect(m_hoverSequencePreviewJob, &KIO::PreviewJob::failed, this, &KFileItemModelRolesUpdater::slotHoverSequencePreviewFailed);
         disconnect(m_hoverSequencePreviewJob, &KIO::PreviewJob::finished, this, &KFileItemModelRolesUpdater::slotHoverSequencePreviewJobFinished);
         m_hoverSequencePreviewJob->kill();
@@ -1180,7 +1235,7 @@ void KFileItemModelRolesUpdater::updateChangedItems()
     }
 }
 
-void KFileItemModelRolesUpdater::setModelData(int index, const QHash<QByteArray, QVariant> &data)
+void KFileItemModelRolesUpdater::setModelData(int index, const SmallHash &data)
 {
     const QScopedValueRollback<bool> guard(m_applyingChangesToModel, true);
     m_model->setData(index, data);
@@ -1188,7 +1243,7 @@ void KFileItemModelRolesUpdater::setModelData(int index, const QHash<QByteArray,
 
 void KFileItemModelRolesUpdater::applySortRole(int index)
 {
-    QHash<QByteArray, QVariant> data;
+    SmallHash data;
     const KFileItem item = m_model->fileItem(index);
 
     if (m_model->sortRole() == "type") {
@@ -1234,7 +1289,7 @@ bool KFileItemModelRolesUpdater::applyResolvedRoles(int index, ResolveHint hint,
             return false;
         }
 
-        QHash<QByteArray, QVariant> data;
+        SmallHash data;
         if (resolveAll) {
             data = rolesData(item, index);
         }
@@ -1287,55 +1342,66 @@ void KFileItemModelRolesUpdater::startDirectorySizeCounting(const KFileItem &ite
 
         setModelData(index, data);
 
-        // Use KIO flags to exclude dot entries at the source to simplify counting
+        // Use KIO flags to exclude dot entries at the source to simplify counting.
+        // ExcludeHidden is 0, so hidden entries are listed only when IncludeHidden is set.
         KIO::ListJob::ListFlags flags = KIO::ListJob::ListFlag::ExcludeDotAndDotDot;
-        if (!m_model->showHiddenFiles()) {
-            flags |= KIO::ListJob::ListFlag::ExcludeHidden;
+        if (m_model->showHiddenFiles()) {
+            flags |= KIO::ListJob::ListFlag::IncludeHidden;
         }
 
         auto listJob = KIO::listDir(url, KIO::HideProgressInfo, flags);
+        // A job still counting when this updater goes away is deleted with it, which cancels it in
+        // the scheduler and frees its UI delegate. A job that gets to finish deletes itself and
+        // leaves the parent on its way out.
+        listJob->setParent(this);
 
         // Define a local counter to accumulate results for THIS specific job instance.
         // Using a shared pointer allows the lambda batches to share and update the same state.
         auto totalCount = std::make_shared<int>(0);
 
-        QObject::connect(listJob, &KIO::ListJob::entries, this, [this, item, totalCount](const KJob *job, const KIO::UDSEntryList &list) {
-            Q_UNUSED(job)
-            int index = m_model->index(item);
-            if (index < 0) {
-                return;
-            }
+        QObject::connect(listJob,
+                         &KIO::ListJob::entries,
+                         this,
+                         [this, item, totalCount, model = QPointer<KFileItemModel>(m_model)](const KJob *job, const KIO::UDSEntryList &list) {
+                             Q_UNUSED(job)
+                             if (!model) {
+                                 return;
+                             }
+                             int index = m_model->index(item);
+                             if (index < 0) {
+                                 return;
+                             }
 
-            // Accumulate entries for this batch into our job-specific counter
-            if (!m_model->showDirectoriesOnly()) {
-                *totalCount += list.size();
-            } else {
-                for (const KIO::UDSEntry &entry : list) {
-                    if (entry.isDir()) {
-                        (*totalCount)++;
-                    }
-                }
-            }
+                             // Accumulate entries for this batch into our job-specific counter
+                             if (!m_model->showDirectoriesOnly()) {
+                                 *totalCount += list.size();
+                             } else {
+                                 for (const KIO::UDSEntry &entry : list) {
+                                     if (entry.isDir()) {
+                                         (*totalCount)++;
+                                     }
+                                 }
+                             }
 
-            const int entryCount = *totalCount;
-            auto data = m_model->data(index);
-            int origCount = data.value("count").toInt();
+                             const int entryCount = *totalCount;
+                             auto data = m_model->data(index);
+                             int origCount = data.value("count").toInt();
 
-            QHash<QByteArray, QVariant> newData;
-            QVariant expandable = data.value("isExpandable");
-            if (expandable.isNull() || expandable.toBool() != (entryCount > 0)) {
-                // if expandable has changed
-                newData.insert("isExpandable", entryCount > 0);
-            }
+                             SmallHash newData;
+                             QVariant expandable = data.value("isExpandable");
+                             if (expandable.isNull() || expandable.toBool() != (entryCount > 0)) {
+                                 // if expandable has changed
+                                 newData.insert("isExpandable", entryCount > 0);
+                             }
 
-            if (origCount != entryCount) {
-                newData.insert("count", entryCount);
-            }
+                             if (origCount != entryCount) {
+                                 newData.insert("count", entryCount);
+                             }
 
-            if (!newData.isEmpty()) {
-                setModelData(index, newData);
-            }
-        });
+                             if (!newData.isEmpty()) {
+                                 setModelData(index, newData);
+                             }
+                         });
         return;
     }
 
@@ -1348,9 +1414,9 @@ void KFileItemModelRolesUpdater::startDirectorySizeCounting(const KFileItem &ite
     m_directoryContentsCounter->scanDirectory(path, priority);
 }
 
-QHash<QByteArray, QVariant> KFileItemModelRolesUpdater::rolesData(const KFileItem &item, int index)
+SmallHash KFileItemModelRolesUpdater::rolesData(const KFileItem &item, int index)
 {
-    QHash<QByteArray, QVariant> data;
+    SmallHash data;
 
     const bool getSizeRole = m_roles.contains("size");
     const bool getIsExpandableRole = m_roles.contains("isExpandable");
@@ -1368,10 +1434,13 @@ QHash<QByteArray, QVariant> KFileItemModelRolesUpdater::rolesData(const KFileIte
         data.insert("type", item.mimeComment());
     }
 
-    QStringList overlays = item.overlays();
-    for (KOverlayIconPlugin *it : std::as_const(m_overlayIconsPlugin)) {
-        overlays.append(it->getOverlays(item.url()));
+#ifndef Q_OS_WIN
+    if (!m_sharesWatched && item.isDir() && !item.localPath().isEmpty()) {
+        m_sharesWatched = true;
+        connect(KSambaShare::instance(), &KSambaShare::changed, this, &KFileItemModelRolesUpdater::slotSharesChanged);
     }
+#endif
+    const QStringList overlays = itemOverlays(item);
     if (!overlays.isEmpty()) {
         data.insert("iconOverlays", overlays);
     }
@@ -1392,13 +1461,35 @@ void KFileItemModelRolesUpdater::slotOverlaysChanged(const QUrl &url, const QStr
         return;
     }
     const int index = m_model->index(item);
-    QHash<QByteArray, QVariant> data = m_model->data(index);
+    SmallHash data = m_model->data(index);
+    data.insert("iconOverlays", itemOverlays(item));
+    m_model->setData(index, data);
+}
+
+void KFileItemModelRolesUpdater::slotSharesChanged()
+{
+    for (int index = 0; index < m_model->count(); ++index) {
+        const KFileItem item = m_model->fileItem(index);
+        if (!item.isDir() || item.localPath().isEmpty()) {
+            continue;
+        }
+        SmallHash data = m_model->data(index);
+        const QStringList overlays = itemOverlays(item);
+        if (data.value("iconOverlays").toStringList() == overlays) {
+            continue;
+        }
+        data.insert("iconOverlays", overlays);
+        setModelData(index, data);
+    }
+}
+
+QStringList KFileItemModelRolesUpdater::itemOverlays(const KFileItem &item) const
+{
     QStringList overlays = item.overlays();
     for (KOverlayIconPlugin *it : std::as_const(m_overlayIconsPlugin)) {
-        overlays.append(it->getOverlays(url));
+        overlays.append(it->getOverlays(item.url()));
     }
-    data.insert("iconOverlays", overlays);
-    m_model->setData(index, data);
+    return overlays;
 }
 
 void KFileItemModelRolesUpdater::updateAllPreviews()
@@ -1414,7 +1505,7 @@ void KFileItemModelRolesUpdater::updateAllPreviews()
 void KFileItemModelRolesUpdater::killPreviewJob()
 {
     if (m_previewJob) {
-        disconnect(m_previewJob, &KIO::PreviewJob::gotPreview, this, &KFileItemModelRolesUpdater::slotGotPreview);
+        disconnect(m_previewJob, &KIO::PreviewJob::generated, this, &KFileItemModelRolesUpdater::slotGotPreview);
         disconnect(m_previewJob, &KIO::PreviewJob::failed, this, &KFileItemModelRolesUpdater::slotPreviewFailed);
         disconnect(m_previewJob, &KIO::PreviewJob::finished, this, &KFileItemModelRolesUpdater::slotPreviewJobFinished);
         m_previewJob->kill();
@@ -1502,7 +1593,7 @@ void KFileItemModelRolesUpdater::trimHoverSequenceLoadedItems()
 
         const int index = m_model->index(item);
         if (index >= 0) {
-            QHash<QByteArray, QVariant> data = m_model->data(index);
+            SmallHash data = m_model->data(index);
             data["hoverSequencePixmaps"] = QVariant::fromValue(QVector<QPixmap>() << QPixmap());
             m_model->setData(index, data);
         }

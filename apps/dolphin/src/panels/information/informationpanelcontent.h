@@ -11,9 +11,9 @@
 #include <KFileItem>
 
 #include <QPointer>
+#include <QTextEdit>
 #include <QUrl>
 #include <QWidget>
-#include <QTextEdit>
 
 class KFileItemList;
 class MediaWidget;
@@ -37,7 +37,7 @@ class FileMetaDataWidget;
 
 /**
  * @brief Manages the widgets that display the meta information
-*         for file items of the Information Panel.
+ *         for file items of the Information Panel.
  */
 class InformationPanelContent : public QWidget
 {
@@ -96,6 +96,8 @@ protected:
 
     bool event(QEvent *event) override;
 
+    void changeEvent(QEvent *event) override;
+
 private Q_SLOTS:
     /**
      * Is invoked if no preview is available for the item. In this
@@ -137,6 +139,12 @@ private:
      */
     void refreshPixmapView();
 
+    /**
+     * Asks for a preview of the size the viewer has, when it has room for a bigger one than the preview it
+     * holds was made for, and no preview is being made already.
+     */
+    void refreshPixmapViewForItsSize();
+
     bool gestureEvent(QGestureEvent *event);
 
 private:
@@ -144,6 +152,8 @@ private:
 
     QPointer<KIO::PreviewJob> m_previewJob;
     QTimer *m_outdatedPreviewTimer;
+    /** The size the preview that is shown was asked for. */
+    QSize m_previewSize;
 
     PixmapViewer *m_preview;
     MediaWidget *m_mediaWidget;
@@ -154,7 +164,6 @@ private:
     QDialogButtonBox *m_configureButtons;
 
     bool m_isVideo;
-    QUrl m_disabledPreviewUrl;
 };
 
 #endif // INFORMATIONPANELCONTENT_H

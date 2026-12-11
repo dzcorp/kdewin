@@ -117,6 +117,11 @@ Q_SIGNALS:
      */
     void urlChanged(const QUrl &url);
 
+    /**
+     * Is emitted when a tab's pinned state has changed.
+     */
+    void tabPinStateChanged(int index, bool pinned);
+
 public Q_SLOTS:
     /**
      * Opens a new view with the current URL that is part of a tab and activates
@@ -246,9 +251,13 @@ private Q_SLOTS:
      */
     void renameTab(int index, const QString &label);
 
+<<<<<<< lumen
     void duplicateTab(int index);
 
     void splitTab(int index);
+=======
+    void openNewTabFromButton();
+>>>>>>> dolphin-26.12.0
 
 protected:
     void tabInserted(int index) override;

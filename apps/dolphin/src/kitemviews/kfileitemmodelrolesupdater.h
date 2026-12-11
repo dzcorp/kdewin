@@ -15,6 +15,8 @@
 #include "config-dolphin.h"
 #include <KFileItem>
 
+#include <QElapsedTimer>
+#include <QHash>
 #include <QObject>
 #include <QSet>
 #include <QSize>
@@ -22,6 +24,7 @@
 
 class KDirectoryContentsCounter;
 class KFileItemModel;
+class QImage;
 class QPixmap;
 class QTimer;
 class KOverlayIconPlugin;
@@ -167,6 +170,8 @@ public:
      */
     void setHoverSequenceState(const QUrl &itemUrl, int seqIdx);
 
+    void resetFolderPreviews();
+
 Q_SIGNALS:
     void previewJobFinished(); // For unit testing
 
@@ -178,13 +183,14 @@ private Q_SLOTS:
     void slotSortRoleChanged(const QByteArray &current, const QByteArray &previous);
 
     /**
-     * Is invoked after a preview has been received successfully.
+     * Is invoked after a preview has been received successfully, connected to
+     * PreviewJob::generated and transformed straight from the QImage.
      *
      * Note that this is not called for hover sequence previews.
      *
      * @see startPreviewJob()
      */
-    void slotGotPreview(const KFileItem &item, const QPixmap &pixmap);
+    void slotGotPreview(const KFileItem &item, const QImage &image);
 
     /**
      * Is invoked after generating a preview has failed.
@@ -209,7 +215,7 @@ private Q_SLOTS:
     /**
      * Is invoked after a hover sequence preview has been received successfully.
      */
-    void slotHoverSequenceGotPreview(const KFileItem &item, const QPixmap &pixmap);
+    void slotHoverSequenceGotPreview(const KFileItem &item, const QImage &image);
 
     /**
      * Is invoked after generating a hover sequence preview has failed.
@@ -232,6 +238,12 @@ private Q_SLOTS:
     void slotOverlaysChanged(const QUrl &url, const QStringList &);
 
     /**
+     * Updates the overlays of the local folders, as KFileItem::overlays() adds emblem-shared.
+     * KSambaShare loads the shares in the background, and they change.
+     */
+    void slotSharesChanged();
+
+    /**
      * Resolves the sort role of the next item in m_pendingSortRole, applies it
      * to the model, and invokes itself if there are any pending items left. If
      * that is not the case, \a startUpdating() is called.
@@ -246,9 +258,8 @@ private Q_SLOTS:
     void resolveNextPendingRoles();
 
     /**
-     * Resolves items that have not been resolved yet after the change has been
-     * notified by slotItemsChanged(). Is invoked if the m_changedItemsTimer
-     * expires.
+     * Resolves the items of m_recentlyChangedItems that have not changed for
+     * ChangedItemQuietTime, and checks the others again later.
      */
     void resolveRecentlyChangedItems();
 
@@ -282,13 +293,13 @@ private:
     void startPreviewJob();
 
     /**
-     * Transforms a raw preview image, applying scale and frame.
+     * Transforms a raw preview image from a PreviewJob, applying scale and frame.
+     * The transform is done in QImage space and converted to a QPixmap once.
      *
-     * @param pixmap A raw preview image from a PreviewJob.
-     * @param overlays the overlays to add to the pixmap
+     * @param image A raw preview image from a PreviewJob.
      * @return The scaled and decorated preview image.
      */
-    QPixmap transformPreviewPixmap(const QPixmap &pixmap);
+    QPixmap transformPreviewImage(const QImage &image);
 
     /**
      * Starts a PreviewJob for loading the next hover sequence image.
@@ -313,16 +324,21 @@ private:
 
     void applySortProgressToModel();
 
-    enum ResolveHint { ResolveFast, ResolveAll };
+    enum ResolveHint {
+        ResolveFast,
+        ResolveAll
+    };
     bool applyResolvedRoles(int index, ResolveHint hint, const KFileItem &referenceItem = KFileItem());
-    QHash<QByteArray, QVariant> rolesData(const KFileItem &item, int index);
+    SmallHash rolesData(const KFileItem &item, int index);
+
+    QStringList itemOverlays(const KFileItem &item) const;
 
     /**
      * Sets \a data on the model item at \a index without re-entering
      * slotItemsChanged() for this self-induced change (other listeners, e.g. the
      * view, still get the change). Replaces a manual disconnect/setData/connect.
      */
-    void setModelData(int index, const QHash<QByteArray, QVariant> &data);
+    void setModelData(int index, const SmallHash &data);
 
     /**
      * Must be invoked if a property has been changed that affects
@@ -347,7 +363,13 @@ private:
      */
     void startDirectorySizeCounting(const KFileItem &item, int index);
 
-    enum State { Idle, Paused, ResolvingSortRole, ResolvingAllRoles, PreviewJobRunning };
+    enum State {
+        Idle,
+        Paused,
+        ResolvingSortRole,
+        ResolvingAllRoles,
+        PreviewJobRunning
+    };
 
     State m_state;
 
@@ -409,11 +431,14 @@ private:
 
     // When downloading or copying large files, the slot slotItemsChanged()
     // will be called periodically within a quite short delay. To prevent
-    // a high CPU-load by generating e.g. previews for each notification, the update
-    // will be postponed until no file change has been done within a longer period
-    // of time.
+    // a high CPU-load by generating e.g. previews for each notification, a file
+    // that changes again soon after is resolved once it has not changed for a
+    // longer period of time. The other files are resolved at once.
     QTimer *m_recentlyChangedItemsTimer;
     QSet<KFileItem> m_recentlyChangedItems;
+    // The time of the last change of each file that changed recently, on m_changeClock.
+    QHash<QUrl, qint64> m_lastChangeTimes;
+    QElapsedTimer m_changeClock;
 
     // Items which have not been changed repeatedly recently.
     QSet<KFileItem> m_changedItems;
@@ -421,6 +446,9 @@ private:
     KDirectoryContentsCounter *m_directoryContentsCounter;
 
     QList<KOverlayIconPlugin *> m_overlayIconsPlugin;
+
+    // Connected on the first local folder, so that a view of remote folders never loads the shares.
+    bool m_sharesWatched = false;
 
 #if HAVE_BALOO
     Baloo::FileMonitor *m_balooFileMonitor;

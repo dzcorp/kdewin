@@ -139,10 +139,6 @@ void InformationPanel::showEvent(QShowEvent *event)
 
 void InformationPanel::resizeEvent(QResizeEvent *event)
 {
-    if (isVisible()) {
-        m_urlCandidate = m_shownUrl;
-        m_infoTimer->start();
-    }
     Panel::resizeEvent(event);
 }
 
@@ -226,7 +222,7 @@ void InformationPanel::showItemInfo()
     }
 
     cancelRequest();
-    //qDebug() << "showItemInfo" << m_fileItem;
+    // qDebug() << "showItemInfo" << m_fileItem;
 
     bool canShowHoverItem = !m_isSelectionActive && !m_hoveredItem.isNull() && InformationPanelSettings::showHovered();
     if (m_selection.count() > 1 && !canShowHoverItem) {
@@ -390,6 +386,7 @@ void InformationPanel::markUrlAsInvalid()
 void InformationPanel::readSettings()
 {
     if (m_initialized) {
+        m_content->setPreviewAutoPlay(InformationPanelSettings::previewsAutoPlay());
         m_content->refreshPreview();
         m_content->refreshMetaData();
     }

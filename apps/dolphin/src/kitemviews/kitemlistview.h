@@ -19,7 +19,9 @@
 #include "kitemviews/private/kitemlistviewanimation.h"
 
 #include <QGraphicsWidget>
+#include <QPointer>
 #include <QSet>
+#include <QVariant>
 
 class KItemListContainer;
 class KItemListContainerAccessible;
@@ -60,7 +62,12 @@ class DOLPHIN_EXPORT KItemListView : public QGraphicsWidget
 
 public:
     /** The position in the view to which an item should be scrolled to. */
-    enum ViewItemPosition { Beginning, Middle, End, Nearest };
+    enum ViewItemPosition {
+        Beginning,
+        Middle,
+        End,
+        Nearest
+    };
 
     explicit KItemListView(QGraphicsWidget *parent = nullptr);
     ~KItemListView() override;
@@ -227,11 +234,21 @@ public:
     void setSupportsItemExpanding(bool supportsExpanding);
     bool supportsItemExpanding() const;
 
+    void setSupportsGroupCollapsing(bool supportsCollapsing);
+    bool supportsGroupCollapsing() const;
+
     void setHighlightEntireRow(bool highlightEntireRow);
     bool highlightEntireRow() const;
 
     void setAlternateBackgrounds(bool alternate);
     bool alternateBackgrounds() const;
+
+    /**
+     * Follows the horizontal scrollbar policy of the container. Without horizontal
+     * scrolling a single column wider than the view is shrunk to fit. Enabled by default.
+     */
+    void setHorizontalScrollingEnabled(bool enabled);
+    bool horizontalScrollingEnabled() const;
 
     /**
      * @return The rectangle of the item relative to the top/left of
@@ -361,6 +378,7 @@ Q_SIGNALS:
 
 protected:
     QVariant itemChange(GraphicsItemChange change, const QVariant &value) override;
+    bool eventFilter(QObject *watched, QEvent *event) override;
     void setItemSize(const QSizeF &size);
     void setStyleOption(const KItemListStyleOption &option);
 
@@ -475,21 +493,19 @@ private Q_SLOTS:
      */
     void triggerAutoScrolling();
 
-    /**
-     * Is invoked if the geometry of the parent-widget from a group-header has been
-     * changed. The x-position and width of the group-header gets adjusted to assure
-     * that it always spans the whole width even during temporary transitions of the
-     * parent widget.
-     */
-    void slotGeometryOfGroupHeaderParentChanged();
-
     void slotRoleEditingCanceled(int index, const QByteArray &role, const QVariant &value);
     void slotRoleEditingFinished(int index, const QByteArray &role, const QVariant &value);
 
 private:
-    enum LayoutAnimationHint { NoAnimation, Animation };
+    enum LayoutAnimationHint {
+        NoAnimation,
+        Animation
+    };
 
-    enum SizeType { LayouterSize, ItemSize };
+    enum SizeType {
+        LayouterSize,
+        ItemSize
+    };
 
     void setController(KItemListController *controller);
     void setModel(KItemModelBase *model);
@@ -516,6 +532,22 @@ private:
     bool moveWidget(KItemListWidget *widget, const QPointF &newPos);
 
     void emitOffsetChanges();
+
+    /** @return The scroll offset showing the end of the list, statusbar offset included. */
+    qreal maximumVisibleScrollOffset() const;
+
+    /**
+     * @return How far to scroll from \a atOffset, current or not, to show \a index as
+     *         scrollToItem() would.
+     */
+    qreal scrollDeltaToShowItem(int index, ViewItemPosition viewItemPosition, qreal atOffset) const;
+
+    /** Helpers for setGeometry(): keep what the user looks at in view across a resize. */
+    void captureScrollAnchor();
+    void restoreScrollAnchor();
+
+    /** @return A (partly) visible selected item, preferably the current one, or -1. */
+    int selectedItemOnScreen() const;
 
     KItemListWidget *createWidget(int index);
     void recycleWidget(KItemListWidget *widget);
@@ -547,27 +579,30 @@ private:
     void updateWidgetProperties(KItemListWidget *widget, int index);
 
     /**
-     * Helper method for updateWidgetPropertes() to create or update
-     * the itemlist group-header.
+     * Creates or updates the group-header for the group whose first item is
+     * \a firstItemIndex. The header is a direct child of the view (not of any
+     * item widget), so it is independent of item widget recycling.
+     * Called for both expanded groups (when the first item is visible) and
+     * collapsed groups (when the header enters the viewport).
+     */
+    void updateGroupHeaderForIndex(int firstItemIndex);
+
+    /**
+     * Updates the position and size of the group-header identified by
+     * \a firstItemIndex. The coordinates are derived from groupHeaderRect().
+     */
+    void updateGroupHeaderLayout(int firstItemIndex);
+
+    /**
+     * Called from updateWidgetProperties() when the widget represents the first
+     * item of a group.
      */
     void updateGroupHeaderForWidget(KItemListWidget *widget);
 
     /**
-     * Updates the position and size of the group-header that belongs
-     * to the itemlist widget \a widget. The given widget must represent
-     * the first item of a group.
-     */
-    void updateGroupHeaderLayout(KItemListWidget *widget);
-
-    /**
-     * Recycles the group-header for the widget.
-     */
-    void recycleGroupHeaderForWidget(KItemListWidget *widget);
-
-    /**
      * Helper method for slotGroupedSortingChanged(), slotSortOrderChanged()
-     * and slotSortRoleChanged(): Iterates through all visible items and updates
-     * the group-header widgets.
+     * and slotSortRoleChanged(): Iterates through all visible group headers and
+     * updates their data and collapse state.
      */
     void updateVisibleGroupHeaders();
 
@@ -577,6 +612,9 @@ private:
      *         belongs to. -1 is returned if no groups are available.
      */
     int groupIndexForItem(int index) const;
+
+    void toggleGroupCollapse(const QVariant &groupData);
+    void updateCollapsedGroupsInLayouter();
 
     /**
      * Updates the alternate background for all visible items.
@@ -624,6 +662,13 @@ private:
     void updatePreferredColumnWidths(const KItemRangeList &itemRanges);
 
     /**
+     * @return The palette the items paint with: the palette of m_paletteWidget with the Base of
+     *         this view. A view sets its background color through Base on that widget, and
+     *         items only read Base to see whether the color scheme is light or dark.
+     */
+    QPalette itemPalette() const;
+
+    /**
      * Convenience method for
      * updatePreferredColumnWidths(KItemRangeList() << KItemRange(0, m_model->count()).
      */
@@ -660,6 +705,15 @@ private:
      *                         to provide a pleasant animation.
      */
     bool animateChangedItemCount(int changedItemCount) const;
+
+    /**
+     * Scrolls sideways until the name of the item with the index \a index is visible. Every item
+     * of a tree is as wide as the widest one, so the name of a deeply nested item can sit outside
+     * the view while its rect is inside it. Only a vertically scrolling view moves this way: the
+     * item offset is what the layouter takes off the x of an item rect, and it reads it nowhere
+     * else.
+     */
+    void scrollHorizontallyToShowItemAt(int index);
 
     /**
      * @return True if a scrollbar for the given scroll-orientation is required
@@ -731,10 +785,32 @@ private:
     bool m_grouped;
     bool m_highlightEntireRow;
     bool m_alternateBackgrounds;
+    bool m_horizontalScrollingEnabled = true;
+
+    // The widget that shows the scene. The items paint with its palette, except for Base.
+    QPointer<QWidget> m_paletteWidget;
     bool m_supportsItemExpanding;
+    bool m_supportsGroupCollapsing;
     bool m_editingRole;
     int m_activeTransactions; // Counter for beginTransaction()/endTransaction()
     LayoutAnimationHint m_endTransactionAnimationHint;
+
+    /** What a resize keeps in view. Reset when the items or the scroll orientation change. */
+    struct ScrollAnchor {
+        enum class Edge {
+            None,
+            Start,
+            End,
+        };
+
+        int index;
+        qreal distance;
+        Edge edge = Edge::None;
+        bool keepVisible = false; // Selected, so it must stay fully visible.
+        qreal restoredOffset = -1;
+        qreal restoredMaximumOffset = -1;
+    };
+    std::optional<ScrollAnchor> m_scrollAnchor;
 
     QSizeF m_itemSize;
     KItemListController *m_controller;
@@ -749,7 +825,9 @@ private:
     KItemListStyleOption m_styleOption;
 
     QHash<int, KItemListWidget *> m_visibleItems;
-    QHash<KItemListWidget *, KItemListGroupHeader *> m_visibleGroups;
+    QHash<int, KItemListGroupHeader *> m_visibleGroups;
+
+    QList<QVariant> m_collapsedGroups;
 
     struct Cell {
         Cell()

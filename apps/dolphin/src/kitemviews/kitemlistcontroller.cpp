@@ -188,13 +188,13 @@ int KItemListController::indexCloseToMousePressedPosition() const
 {
     const QPointF pressedMousePos = m_view->transform().map(m_view->scene()->views().first()->mapFromGlobal(m_pressedMouseGlobalPos.toPoint()));
 
-    QHashIterator<KItemListWidget *, KItemListGroupHeader *> it(m_view->m_visibleGroups);
+    QHashIterator<int, KItemListGroupHeader *> it(m_view->m_visibleGroups);
     while (it.hasNext()) {
         it.next();
         KItemListGroupHeader *groupHeader = it.value();
         const QPointF mappedToGroup = groupHeader->mapFromItem(nullptr, pressedMousePos);
         if (groupHeader->contains(mappedToGroup)) {
-            return it.key()->index();
+            return it.key();
         }
     }
     return -1;
@@ -228,6 +228,20 @@ void KItemListController::setSelectionModeEnabled(bool enabled)
 bool KItemListController::selectionMode() const
 {
     return m_selectionMode;
+}
+
+bool KItemListController::isDragging() const
+{
+    return m_dragging;
+}
+
+void KItemListController::deleteLaterAfterDrag(QObject *object, const KItemListController *controller)
+{
+    if (controller && controller->isDragging()) {
+        connect(controller, &KItemListController::draggingFinished, object, &QObject::deleteLater);
+    } else {
+        object->deleteLater();
+    }
 }
 
 bool KItemListController::isSearchAsYouTypeActive() const
@@ -471,11 +485,19 @@ bool KItemListController::keyPressEvent(QKeyEvent *event)
             }
         }
         Q_FALLTHROUGH(); // fall through to the default case and add the Space to the current search string.
-    default:
-        m_keyboardManager->addKeys(event->text());
+    default: {
+        // Shift+letter searches backwards. Since the type-ahead search is
+        // case-insensitive the capital letter is redundant for matching, so it
+        // can be repurposed for backward navigation (bug 374392). Other
+        // Shift-produced characters (e.g. punctuation) keep their literal
+        // meaning so they remain searchable.
+        const QString text = event->text();
+        const bool searchBackwards = shiftPressed && text.size() == 1 && text.at(0).isLetter();
+        m_keyboardManager->addKeys(text, searchBackwards);
         // Make sure unconsumed events get propagated up the chain. #302329
         event->ignore();
         return false;
+    }
     }
 
     if (m_selectionManager->currentItem() != index) {
@@ -515,18 +537,25 @@ bool KItemListController::keyPressEvent(QKeyEvent *event)
     return true;
 }
 
-void KItemListController::slotChangeCurrentItem(const QString &text, bool searchFromNextItem, bool *found)
+void KItemListController::slotChangeCurrentItem(const QString &text, bool searchFromNextItem, bool searchBackwards, bool *found)
 {
     *found = false;
     if (!m_model || m_model->count() == 0) {
         return;
     }
     int index;
-    // In selection mode, always use the current (underlined) item, or the next item, for search start position.
+    // In selection mode, always use the current (underlined) item, or the adjacent item, as the search start position.
     if (m_selectionBehavior == NoSelection || m_selectionMode || m_selectionManager->hasSelection()) {
-        index = m_model->indexForKeyboardSearch(text, searchFromNextItem ? m_selectionManager->currentItem() + 1 : m_selectionManager->currentItem());
+        // When advancing to the next match, step away from the current item in
+        // the search direction: towards the end when searching forward, towards
+        // the beginning when searching backwards.
+        int startFromIndex = m_selectionManager->currentItem();
+        if (searchFromNextItem) {
+            startFromIndex += searchBackwards ? -1 : 1;
+        }
+        index = m_model->indexForKeyboardSearch(text, startFromIndex, searchBackwards);
     } else {
-        index = m_model->indexForKeyboardSearch(text, 0);
+        index = m_model->indexForKeyboardSearch(text, searchBackwards ? m_model->count() - 1 : 0, searchBackwards);
     }
     if (index >= 0) {
         if (m_selectionMode) {
@@ -607,7 +636,7 @@ bool KItemListController::mousePressEvent(QGraphicsSceneMouseEvent *event, const
     if (!m_pressedIndex.has_value()) {
         Q_EMIT clickViewBackground(event->button());
     }
-    
+
     if (!onPress(event->pos(), event->modifiers(), buttons)) {
         startRubberBand();
         return false;
@@ -715,6 +744,17 @@ bool KItemListController::mouseDoubleClickEvent(QGraphicsSceneMouseEvent *event,
         // separate button presses. We arrive here for the second click, which
         // we now react to just as we would for a singular click
         Q_EMIT mouseButtonPressed(index.value_or(-1), event->button());
+        return false;
+    }
+
+    if (event->button() == Qt::RightButton) {
+        // A rapid second right-click at the same spot is delivered as a double-click instead of a
+        // press, so the selection that a single right-click applies in onPress() never runs. The
+        // following context menu event then finds the item under the cursor unselected and opens
+        // the general view menu instead of the item's menu. Treat this like a single right-click
+        // press so the item gets selected and the context menu targets it.
+        m_pressedIndex = index;
+        onPress(event->pos(), event->modifiers(), event->buttons());
         return false;
     }
 
@@ -988,7 +1028,8 @@ bool KItemListController::hoverMoveEvent(QGraphicsSceneHoverEvent *event, const 
             if (oldHoveredExpansionWidget && *oldHoveredExpansionWidget != newHoveredWidget) {
                 (*oldHoveredExpansionWidget)->setExpansionAreaHovered(false);
             }
-            // we also unhover any old icon+text hovers, in case the mouse movement from icon+text to expansion toggle is too fast (i.e. newHoveredWidget is never null between the transition)
+            // we also unhover any old icon+text hovers, in case the mouse movement from icon+text to expansion toggle is too fast (i.e. newHoveredWidget is
+            // never null between the transition)
             unhoverOldHoveredWidget();
 
             newHoveredWidget->setExpansionAreaHovered(true);
@@ -999,7 +1040,8 @@ bool KItemListController::hoverMoveEvent(QGraphicsSceneHoverEvent *event, const 
                 oldHoveredWidget->setHovered(false);
                 Q_EMIT itemUnhovered(oldHoveredWidget->index());
             }
-            // we also unhover any old expansion toggle hovers, in case the mouse movement from expansion toggle to icon+text is too fast (i.e. newHoveredWidget is never null between the transition)
+            // we also unhover any old expansion toggle hovers, in case the mouse movement from expansion toggle to icon+text is too fast (i.e. newHoveredWidget
+            // is never null between the transition)
             unhoverOldExpansionWidget();
 
             const bool isOverIconAndText = newHoveredWidget->selectionRectCore().contains(mappedPos);
@@ -1070,9 +1112,9 @@ bool KItemListController::gestureEvent(QGestureEvent *event, const QTransform &t
         return false;
     }
 
-    //you can touch on different views at the same time, but only one QWidget gets a mousePressEvent
-    //we use this to get the right QWidget
-    //the only exception is a tap gesture with state GestureStarted, we need to reset some variable
+    // you can touch on different views at the same time, but only one QWidget gets a mousePressEvent
+    // we use this to get the right QWidget
+    // the only exception is a tap gesture with state GestureStarted, we need to reset some variable
     if (!m_mousePress) {
         if (QGesture *tap = event->gesture(Qt::TapGesture)) {
             QTapGesture *tapGesture = static_cast<QTapGesture *>(tap);
@@ -1131,8 +1173,8 @@ void KItemListController::tapTriggered(QTapGesture *tap, const QTransform &trans
     if (tap->state() == Qt::GestureFinished) {
         m_mousePress = false;
 
-        //if at the moment of the gesture start the QScroller was active, the user made the tap
-        //to stop the QScroller and not to tap on an item
+        // if at the moment of the gesture start the QScroller was active, the user made the tap
+        // to stop the QScroller and not to tap on an item
         if (scrollerWasActive) {
             return;
         }
@@ -1155,14 +1197,14 @@ void KItemListController::tapTriggered(QTapGesture *tap, const QTransform &trans
 
 void KItemListController::tapAndHoldTriggered(QGestureEvent *event, const QTransform &transform)
 {
-    //the Qt TabAndHold gesture is triggerable with a mouse click, we don't want this
+    // the Qt TabAndHold gesture is triggerable with a mouse click, we don't want this
     if (!m_isTouchEvent) {
         return;
     }
 
     const QTapAndHoldGesture *tap = static_cast<QTapAndHoldGesture *>(event->gesture(Qt::TapAndHoldGesture));
     if (tap->state() == Qt::GestureFinished) {
-        //if a pinch gesture is in progress we don't want a TabAndHold gesture
+        // if a pinch gesture is in progress we don't want a TabAndHold gesture
         if (m_pinchGestureInProgress) {
             return;
         }
@@ -1203,7 +1245,7 @@ void KItemListController::pinchTriggered(QGestureEvent *event, const QTransform 
         counter = 0;
     }
     if (pinch->state() == Qt::GestureUpdated) {
-        //if a swipe gesture was recognized or in progress, we don't want a pinch gesture to change the zoom
+        // if a swipe gesture was recognized or in progress, we don't want a pinch gesture to change the zoom
         if (m_isSwipeGesture) {
             return;
         }
@@ -1448,10 +1490,16 @@ void KItemListController::startDragging()
     const QPoint hotSpot((pixmap.width() / pixmap.devicePixelRatio()) / 2, 0);
     drag->setHotSpot(hotSpot);
 
+    m_dragging = true;
+    Q_EMIT draggingStarted();
+
     drag->exec(Qt::MoveAction | Qt::CopyAction | Qt::LinkAction, Qt::CopyAction);
+    m_dragging = false;
 
     QAccessibleEvent accessibilityEvent(view(), QAccessible::DragDropStart);
     QAccessible::updateAccessibility(&accessibilityEvent);
+
+    Q_EMIT draggingFinished();
 }
 
 KItemListWidget *KItemListController::hoveredWidget() const
@@ -1625,6 +1673,12 @@ bool KItemListController::onPress(const QPointF &pos, const Qt::KeyboardModifier
     if (buttons & (Qt::BackButton | Qt::ForwardButton)) {
         // Do not select items when clicking the back/forward buttons, see
         // https://bugs.kde.org/show_bug.cgi?id=327412.
+        return true;
+    }
+
+    if (buttons & Qt::MiddleButton) {
+        // The middle button opens an item in a new tab on release and leaves the selection
+        // alone, so there is nothing to select here and no rubber band to draw.
         return true;
     }
 

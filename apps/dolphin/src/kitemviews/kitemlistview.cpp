@@ -28,6 +28,7 @@
 #include <QElapsedTimer>
 #include <QGraphicsSceneMouseEvent>
 #include <QGraphicsView>
+#include <QGuiApplication>
 #include <QPropertyAnimation>
 #include <QStyleOptionRubberBand>
 #include <QTimer>
@@ -78,6 +79,7 @@ KItemListView::KItemListView(QGraphicsWidget *parent)
     , m_highlightEntireRow(false)
     , m_alternateBackgrounds(false)
     , m_supportsItemExpanding(false)
+    , m_supportsGroupCollapsing(false)
     , m_editingRole(false)
     , m_activeTransactions(0)
     , m_endTransactionAnimationHint(Animation)
@@ -384,6 +386,18 @@ void KItemListView::setGeometry(const QRectF &rect)
         return;
     }
 
+    // A narrower view fits fewer items per row, so the whole list is laid out again and every item
+    // ends up somewhere else. What the user is looking at is the items, not the pixel the list
+    // happens to be scrolled to, so hold on to the topmost visible one and put it back where it
+    // was once the new layout is known. See bug 524143.
+    // Reused while offset, list length and visible selection are unchanged, as retaking it creeps.
+    const bool anchorHeld = m_scrollAnchor && m_layouter->scrollOffset() == m_scrollAnchor->restoredOffset
+        && maximumScrollOffset() == m_scrollAnchor->restoredMaximumOffset
+        && selectedItemOnScreen() == (m_scrollAnchor->keepVisible ? m_scrollAnchor->index : -1);
+    if (!anchorHeld) {
+        captureScrollAnchor();
+    }
+
     const QSizeF newSize = rect.size();
     if (m_itemSize.isEmpty()) {
         m_headerWidget->resize(rect.width(), m_headerWidget->size().height());
@@ -397,9 +411,102 @@ void KItemListView::setGeometry(const QRectF &rect)
     }
 
     m_layouter->setSize(newSize);
+
+    restoreScrollAnchor();
+
     // We don't animate the moving of the items here because
     // it would look like the items are slow to find their position.
     doLayout(NoAnimation);
+}
+
+void KItemListView::captureScrollAnchor()
+{
+    const int index = m_layouter->firstVisibleIndex();
+    if (index < 0) {
+        m_scrollAnchor.reset();
+        return;
+    }
+
+    // A visible selected item takes precedence over the topmost one and stays fully visible.
+    const int selectedIndex = selectedItemOnScreen();
+    const int anchorIndex = (selectedIndex >= 0) ? selectedIndex : index;
+    const qreal offset = m_layouter->scrollOffset();
+    m_scrollAnchor = ScrollAnchor{anchorIndex, m_layouter->itemScrollPosition(anchorIndex) - offset};
+    m_scrollAnchor->keepVisible = (selectedIndex >= 0);
+
+    // The layout still has the old size. Scroll bars move by whole pixels, hence the 1 px slack.
+    const QSizeF oldSize = m_layouter->size();
+    const qreal oldVisibleLength = (scrollOrientation() == Qt::Vertical) ? oldSize.height() : oldSize.width();
+    if (offset < 1) {
+        m_scrollAnchor->edge = ScrollAnchor::Edge::Start;
+    } else if (offset > maximumScrollOffset() - oldVisibleLength - 1) {
+        m_scrollAnchor->edge = ScrollAnchor::Edge::End;
+    }
+}
+
+void KItemListView::restoreScrollAnchor()
+{
+    if (!m_scrollAnchor) {
+        return;
+    }
+
+    qreal offset = 0;
+    switch (m_scrollAnchor->edge) {
+    case ScrollAnchor::Edge::Start:
+        break;
+    case ScrollAnchor::Edge::End:
+        offset = maximumVisibleScrollOffset();
+        break;
+    case ScrollAnchor::Edge::None:
+        offset = m_layouter->itemScrollPosition(m_scrollAnchor->index) - m_scrollAnchor->distance;
+        break;
+    }
+
+    const qreal lastOffset = maximumVisibleScrollOffset();
+    offset = qBound(qreal(0), offset, lastOffset);
+    if (m_scrollAnchor->keepVisible) {
+        // Showing the selected item wins over the edge or the position.
+        offset = qBound(qreal(0), offset + scrollDeltaToShowItem(m_scrollAnchor->index, Nearest, offset), lastOffset);
+    }
+
+    setScrollOffset(offset);
+    m_scrollAnchor->restoredOffset = m_layouter->scrollOffset();
+    m_scrollAnchor->restoredMaximumOffset = maximumScrollOffset();
+}
+
+int KItemListView::selectedItemOnScreen() const
+{
+    if (!m_controller) {
+        return -1;
+    }
+
+    const KItemListSelectionManager *selectionManager = m_controller->selectionManager();
+    if (!selectionManager->hasSelection()) {
+        return -1;
+    }
+
+    // Visible area of the current layout, minus header and statusbar.
+    QRectF itemArea(QPointF(0, 0), m_layouter->size());
+    if (m_headerWidget->isVisible()) {
+        itemArea.setTop(m_headerWidget->size().height());
+    }
+    itemArea.setBottom(itemArea.bottom() - m_statusBarOffset);
+    const auto isOnScreen = [this, &itemArea](int index) {
+        return itemRect(index).intersects(itemArea);
+    };
+
+    const int current = selectionManager->currentItem();
+    if (selectionManager->isSelected(current) && isOnScreen(current)) {
+        return current;
+    }
+
+    for (int index = m_layouter->firstVisibleIndex(); index <= m_layouter->lastVisibleIndex(); ++index) {
+        if (selectionManager->isSelected(index) && isOnScreen(index)) {
+            return index;
+        }
+    }
+
+    return -1;
 }
 
 qreal KItemListView::scrollSingleStep() const
@@ -516,6 +623,28 @@ bool KItemListView::supportsItemExpanding() const
     return m_supportsItemExpanding;
 }
 
+void KItemListView::setSupportsGroupCollapsing(bool supportsCollapsing)
+{
+    if (m_supportsGroupCollapsing == supportsCollapsing) {
+        return;
+    }
+
+    m_supportsGroupCollapsing = supportsCollapsing;
+
+    if (m_grouped) {
+        updateVisibleGroupHeaders();
+        if (!supportsCollapsing) {
+            m_collapsedGroups.clear();
+            updateCollapsedGroupsInLayouter();
+        }
+    }
+}
+
+bool KItemListView::supportsGroupCollapsing() const
+{
+    return m_supportsGroupCollapsing;
+}
+
 void KItemListView::setHighlightEntireRow(bool highlightEntireRow)
 {
     if (m_highlightEntireRow != highlightEntireRow) {
@@ -540,6 +669,22 @@ void KItemListView::setAlternateBackgrounds(bool alternate)
 bool KItemListView::alternateBackgrounds() const
 {
     return m_alternateBackgrounds;
+}
+
+void KItemListView::setHorizontalScrollingEnabled(bool enabled)
+{
+    if (m_horizontalScrollingEnabled != enabled) {
+        m_horizontalScrollingEnabled = enabled;
+        if (m_headerWidget->automaticColumnResizing()) {
+            applyAutomaticColumnWidths();
+            doLayout(NoAnimation);
+        }
+    }
+}
+
+bool KItemListView::horizontalScrollingEnabled() const
+{
+    return m_horizontalScrollingEnabled;
 }
 
 QRectF KItemListView::itemRect(int index) const
@@ -567,6 +712,25 @@ bool KItemListView::isElided(int index) const
 
 void KItemListView::scrollToItem(int index, ViewItemPosition viewItemPosition)
 {
+    if (supportsItemExpanding() && !m_headerWidget->isVisible()) {
+        // A tree gives every item the width of the widest one, and without a header that width
+        // follows what the items hold, so the name of a deeply nested item can be the part left
+        // out of the view. What this moves is the item offset, which the delta below does not
+        // read.
+        scrollHorizontallyToShowItemAt(index);
+    }
+
+    const qreal offset = scrollDeltaToShowItem(index, viewItemPosition, scrollOffset());
+    if (!qFuzzyIsNull(offset)) {
+        Q_EMIT scrollTo(scrollOffset() + offset);
+        return;
+    }
+
+    Q_EMIT scrollingStopped();
+}
+
+qreal KItemListView::scrollDeltaToShowItem(int index, ViewItemPosition viewItemPosition, qreal atOffset) const
+{
     QRectF viewGeometry = geometry();
     if (m_headerWidget->isVisible()) {
         const qreal headerHeight = m_headerWidget->size().height();
@@ -576,6 +740,17 @@ void KItemListView::scrollToItem(int index, ViewItemPosition viewItemPosition)
         viewGeometry.adjust(0, 0, 0, -m_statusBarOffset);
     }
     QRectF currentRect = itemRect(index);
+
+    // Shift the rect to atOffset the way KItemListViewLayouter::itemRect() applies the offset.
+    qreal shift = scrollOffset() - atOffset;
+    if (scrollOrientation() == Qt::Vertical) {
+        currentRect.translate(0, shift);
+    } else {
+        if (QGuiApplication::isRightToLeft()) {
+            shift = -shift;
+        }
+        currentRect.translate(shift, 0);
+    }
 
     if (layoutDirection() == Qt::RightToLeft && scrollOrientation() == Qt::Horizontal) {
         currentRect.moveLeft(m_layouter->size().width() - currentRect.right());
@@ -657,12 +832,35 @@ void KItemListView::scrollToItem(int index, ViewItemPosition viewItemPosition)
         Q_UNREACHABLE();
     }
 
-    if (!qFuzzyIsNull(offset)) {
-        Q_EMIT scrollTo(scrollOffset() + offset);
+    return offset;
+}
+
+void KItemListView::scrollHorizontallyToShowItemAt(int index)
+{
+    if (scrollOrientation() != Qt::Vertical || m_visibleRoles.isEmpty() || index < 0 || index >= m_model->count()) {
         return;
     }
 
-    Q_EMIT scrollingStopped();
+    const qreal viewWidth = size().width();
+    if (maximumItemOffset() <= viewWidth) {
+        // Every item fits, so no part of one is out of view.
+        return;
+    }
+
+    // The first visible role holds the name, and in a tree it holds the indentation before it too.
+    const QByteArray &nameRole = m_visibleRoles.first();
+    const qreal nameEnd = widgetCreator()->preferredRoleColumnWidth(nameRole, index, this);
+    const qreal nameWidth = m_styleOption.fontMetrics.horizontalAdvance(m_model->data(index).value(nameRole).toString());
+
+    qreal offset = itemOffset();
+    if (nameEnd > offset + viewWidth) {
+        offset = nameEnd - viewWidth;
+    }
+    // A name wider than the view is shown from its beginning rather than from its end.
+    offset = qMin(offset, nameEnd - nameWidth);
+    offset = qBound(qreal(0), offset, maximumItemOffset() - viewWidth);
+
+    setItemOffset(offset);
 }
 
 void KItemListView::beginTransaction()
@@ -866,12 +1064,39 @@ void KItemListView::setStatusBarOffset(int offset)
 
 QVariant KItemListView::itemChange(GraphicsItemChange change, const QVariant &value)
 {
-    if (change == QGraphicsItem::ItemSceneHasChanged && scene()) {
-        if (!scene()->views().isEmpty()) {
-            m_styleOption.palette = scene()->views().at(0)->palette();
+    if (change == QGraphicsItem::ItemSceneHasChanged) {
+        if (m_paletteWidget) {
+            m_paletteWidget->removeEventFilter(this);
+        }
+        m_paletteWidget = (scene() && !scene()->views().isEmpty()) ? scene()->views().at(0) : nullptr;
+        if (m_paletteWidget) {
+            // The palette of that widget changes without a PaletteChange of this item, for example
+            // when the application palette changes before the event loop runs.
+            m_paletteWidget->installEventFilter(this);
+            m_styleOption.palette = itemPalette();
         }
     }
     return QGraphicsItem::itemChange(change, value);
+}
+
+QPalette KItemListView::itemPalette() const
+{
+    if (!m_paletteWidget) {
+        return palette();
+    }
+    QPalette result = m_paletteWidget->palette();
+    for (const auto group : {QPalette::Active, QPalette::Inactive, QPalette::Disabled}) {
+        result.setBrush(group, QPalette::Base, palette().brush(group, QPalette::Base));
+    }
+    return result;
+}
+
+bool KItemListView::eventFilter(QObject *watched, QEvent *event)
+{
+    if (watched == m_paletteWidget && event->type() == QEvent::PaletteChange) {
+        updatePalette();
+    }
+    return QGraphicsWidget::eventFilter(watched, event);
 }
 
 void KItemListView::setItemSize(const QSizeF &size)
@@ -952,6 +1177,12 @@ void KItemListView::setStyleOption(const KItemListStyleOption &option)
         it.value()->setStyleOption(option);
     }
 
+    if (m_grouped) {
+        for (KItemListGroupHeader *header : std::as_const(m_visibleGroups)) {
+            header->setStyleOption(option);
+        }
+    }
+
     m_sizeHintResolver->clearCache();
     m_layouter->markAsDirty();
     doLayout(animate ? Animation : NoAnimation);
@@ -970,12 +1201,14 @@ void KItemListView::setScrollOrientation(Qt::Orientation orientation)
         return;
     }
 
+    m_scrollAnchor.reset();
+
     m_layouter->setScrollOrientation(orientation);
     m_animation->setScrollOrientation(orientation);
     m_sizeHintResolver->clearCache();
 
     if (m_grouped) {
-        QMutableHashIterator<KItemListWidget *, KItemListGroupHeader *> it(m_visibleGroups);
+        QMutableHashIterator<int, KItemListGroupHeader *> it(m_visibleGroups);
         while (it.hasNext()) {
             it.next();
             it.value()->setScrollOrientation(orientation);
@@ -1077,6 +1310,25 @@ void KItemListView::onTransactionEnd()
 
 bool KItemListView::event(QEvent *event)
 {
+    if (m_grouped && m_supportsGroupCollapsing && event->type() == QEvent::GraphicsSceneMousePress) {
+        auto *mouseEvent = static_cast<QGraphicsSceneMouseEvent *>(event);
+        if (mouseEvent->button() == Qt::LeftButton) {
+            const QPointF pos = transform().map(mouseEvent->pos());
+
+            QHashIterator<int, KItemListGroupHeader *> it(m_visibleGroups);
+            while (it.hasNext()) {
+                it.next();
+                KItemListGroupHeader *header = it.value();
+                const QPointF mappedToGroup = header->mapFromItem(this, pos);
+                if (header->contains(mappedToGroup)) {
+                    toggleGroupCollapse(header->data());
+                    event->accept();
+                    return true;
+                }
+            }
+        }
+    }
+
     switch (event->type()) {
     case QEvent::PaletteChange:
         updatePalette();
@@ -1186,12 +1438,14 @@ void KItemListView::updateFont()
 void KItemListView::updatePalette()
 {
     KItemListStyleOption option = styleOption();
-    option.palette = palette();
+    option.palette = itemPalette();
     setStyleOption(option);
 }
 
 void KItemListView::slotItemsInserted(const KItemRangeList &itemRanges)
 {
+    m_scrollAnchor.reset();
+
     if (m_itemSize.isEmpty()) {
         updatePreferredColumnWidths(itemRanges);
     }
@@ -1301,6 +1555,8 @@ void KItemListView::slotItemsInserted(const KItemRangeList &itemRanges)
 
 void KItemListView::slotItemsRemoved(const KItemRangeList &itemRanges)
 {
+    m_scrollAnchor.reset();
+
     if (m_itemSize.isEmpty()) {
         // Don't pass the item-range: The preferred column-widths of
         // all items must be adjusted when removing items.
@@ -1419,6 +1675,8 @@ void KItemListView::slotItemsRemoved(const KItemRangeList &itemRanges)
 
 void KItemListView::slotItemsMoved(const KItemRange &itemRange, const QList<int> &movedToIndexes)
 {
+    m_scrollAnchor.reset();
+
     m_sizeHintResolver->itemsMoved(itemRange, movedToIndexes);
     m_layouter->markAsDirty();
 
@@ -1506,15 +1764,14 @@ void KItemListView::slotGroupedSortingChanged(bool current)
     if (m_grouped) {
         updateGroupHeaderHeight();
     } else {
-        // Clear all visible headers. Note that the QHashIterator takes a copy of
-        // m_visibleGroups. Therefore, it remains valid even if items are removed
-        // from m_visibleGroups in recycleGroupHeaderForWidget().
-        QHashIterator<KItemListWidget *, KItemListGroupHeader *> it(m_visibleGroups);
-        while (it.hasNext()) {
-            it.next();
-            recycleGroupHeaderForWidget(it.key());
+        for (KItemListGroupHeader *header : std::as_const(m_visibleGroups)) {
+            header->setParentItem(nullptr);
+            groupHeaderCreator()->recycle(header);
         }
-        Q_ASSERT(m_visibleGroups.isEmpty());
+        m_visibleGroups.clear();
+
+        m_collapsedGroups.clear();
+        updateCollapsedGroupsInLayouter();
     }
 
     if (useAlternateBackgrounds()) {
@@ -1542,6 +1799,8 @@ void KItemListView::slotSortRoleChanged(const QByteArray &current, const QByteAr
     Q_UNUSED(current)
     Q_UNUSED(previous)
     if (m_grouped) {
+        m_collapsedGroups.clear();
+        updateCollapsedGroupsInLayouter();
         updateVisibleGroupHeaders();
         doLayout(NoAnimation);
     }
@@ -1627,8 +1886,7 @@ void KItemListView::slotAnimationFinished(QGraphicsWidget *widget, KItemListView
 
         // All KItemListWidgets that are animated by the DeleteAnimation are not maintained
         // by m_visibleWidgets and must be deleted manually after the animation has
-        // been finished.
-        recycleGroupHeaderForWidget(itemListWidget);
+        // been finished. Group headers are managed by index and cleaned up in doLayout().
         widgetCreator()->recycle(itemListWidget);
     } else {
         const int index = itemListWidget->index();
@@ -1776,15 +2034,6 @@ void KItemListView::triggerAutoScrolling()
     m_autoScrollTimer->start(RepeatingAutoScrollDelay);
 }
 
-void KItemListView::slotGeometryOfGroupHeaderParentChanged()
-{
-    KItemListWidget *widget = qobject_cast<KItemListWidget *>(sender());
-    Q_ASSERT(widget);
-    KItemListGroupHeader *groupHeader = m_visibleGroups.value(widget);
-    Q_ASSERT(groupHeader);
-    updateGroupHeaderLayout(widget);
-}
-
 void KItemListView::slotRoleEditingCanceled(int index, const QByteArray &role, const QVariant &value)
 {
     disconnectRoleEditingSignals(index);
@@ -1828,6 +2077,8 @@ void KItemListView::setModel(KItemModelBase *model)
     if (m_model == model) {
         return;
     }
+
+    m_scrollAnchor.reset();
 
     KItemModelBase *previous = m_model;
 
@@ -1898,10 +2149,9 @@ void KItemListView::doLayout(LayoutAnimationHint hint, int changedIndex, int cha
     // Do a sanity check of the scroll-offset property: When properties of the itemlist-view have been changed
     // it might be possible that the maximum offset got changed too. Assure that the full visible range
     // is still shown if the maximum offset got decreased.
-    const qreal visibleOffsetRange = (scrollOrientation() == Qt::Horizontal) ? size().width() : size().height();
-    const qreal maxOffsetToShowFullRange = maximumScrollOffset() - visibleOffsetRange;
+    const qreal maxOffsetToShowFullRange = maximumVisibleScrollOffset();
     if (scrollOffset() > maxOffsetToShowFullRange) {
-        m_layouter->setScrollOffset(qMax(qreal(0), maxOffsetToShowFullRange));
+        m_layouter->setScrollOffset(maxOffsetToShowFullRange);
         firstVisibleIndex = m_layouter->firstVisibleIndex();
     }
 
@@ -1913,11 +2163,32 @@ void KItemListView::doLayout(LayoutAnimationHint hint, int changedIndex, int cha
 
     QList<int> reusableItems = recycleInvisibleItems(firstVisibleIndex, lastVisibleIndex, hint);
 
+    QSet<int> visitedGroupHeaders;
+
     // Assure that for each visible item a KItemListWidget is available. KItemListWidget
     // instances from invisible items are reused. If no reusable items are
     // found then new KItemListWidget instances get created.
     const bool animate = (hint == Animation);
     for (int i = firstVisibleIndex; i <= lastVisibleIndex; ++i) {
+        if (m_grouped && m_layouter->isCollapsedGroupItem(i)) {
+            if (m_layouter->isCollapsedGroupFirstItem(i)) {
+                updateGroupHeaderForIndex(i);
+                visitedGroupHeaders.insert(i);
+            }
+            KItemListWidget *existingWidget = m_visibleItems.value(i);
+            if (existingWidget) {
+                if (m_animation->isStarted(existingWidget)) {
+                    if (hint == NoAnimation) {
+                        m_animation->stop(existingWidget);
+                    }
+                } else {
+                    existingWidget->setVisible(false);
+                    reusableItems.append(i);
+                }
+            }
+            continue;
+        }
+
         bool applyNewPos = true;
 
         const QRectF itemBounds = m_layouter->itemRect(i);
@@ -2011,6 +2282,11 @@ void KItemListView::doLayout(LayoutAnimationHint hint, int changedIndex, int cha
             widget->setIconSize(newIconSize);
         }
 
+        if (m_grouped && m_layouter->isFirstGroupItem(i)) {
+            updateGroupHeaderForIndex(i);
+            visitedGroupHeaders.insert(i);
+        }
+
         // Updating the cell-information must be done as last step: The decision whether the
         // moving-animation should be started at all is based on the previous cell-information.
         const Cell cell(m_layouter->itemColumn(i), m_layouter->itemRow(i));
@@ -2028,11 +2304,19 @@ void KItemListView::doLayout(LayoutAnimationHint hint, int changedIndex, int cha
     }
 
     if (m_grouped) {
-        // Update the layout of all visible group headers
-        QHashIterator<KItemListWidget *, KItemListGroupHeader *> it(m_visibleGroups);
+        // Update layout of all visited group headers and recycle those no longer visible.
+        QMutableHashIterator<int, KItemListGroupHeader *> it(m_visibleGroups);
         while (it.hasNext()) {
             it.next();
-            updateGroupHeaderLayout(it.key());
+            const int firstItemIndex = it.key();
+            if (visitedGroupHeaders.contains(firstItemIndex)) {
+                updateGroupHeaderLayout(firstItemIndex);
+            } else {
+                KItemListGroupHeader *header = it.value();
+                header->setParentItem(nullptr);
+                groupHeaderCreator()->recycle(header);
+                it.remove();
+            }
         }
     }
 
@@ -2071,10 +2355,6 @@ QList<int> KItemListView::recycleInvisibleItems(int firstVisibleIndex, int lastV
             } else {
                 widget->setVisible(false);
                 items.append(index);
-
-                if (m_grouped) {
-                    recycleGroupHeaderForWidget(widget);
-                }
             }
         }
     }
@@ -2146,6 +2426,12 @@ void KItemListView::emitOffsetChanges()
     }
 }
 
+qreal KItemListView::maximumVisibleScrollOffset() const
+{
+    const qreal visibleLength = (scrollOrientation() == Qt::Vertical) ? size().height() : size().width();
+    return qMax(qreal(0), maximumScrollOffset() - visibleLength);
+}
+
 KItemListWidget *KItemListView::createWidget(int index)
 {
     KItemListWidget *widget = widgetCreator()->create(this);
@@ -2160,10 +2446,6 @@ KItemListWidget *KItemListView::createWidget(int index)
 
 void KItemListView::recycleWidget(KItemListWidget *widget)
 {
-    if (m_grouped) {
-        recycleGroupHeaderForWidget(widget);
-    }
-
     const int index = widget->index();
     m_visibleItems.remove(index);
     m_visibleCells.remove(index);
@@ -2238,76 +2520,64 @@ void KItemListView::updateWidgetProperties(KItemListWidget *widget, int index)
     }
 }
 
-void KItemListView::updateGroupHeaderForWidget(KItemListWidget *widget)
+void KItemListView::updateGroupHeaderForIndex(int firstItemIndex)
 {
     Q_ASSERT(m_grouped);
-
-    const int index = widget->index();
-    if (!m_layouter->isFirstGroupItem(index)) {
-        // The widget does not represent the first item of a group
-        // and hence requires no header
-        recycleGroupHeaderForWidget(widget);
-        return;
-    }
 
     const QList<QPair<int, QVariant>> groups = model()->groups();
     if (groups.isEmpty() || !groupHeaderCreator()) {
         return;
     }
 
-    KItemListGroupHeader *groupHeader = m_visibleGroups.value(widget);
+    const int groupIndex = groupIndexForItem(firstItemIndex);
+    if (groupIndex < 0) {
+        return;
+    }
+    const QVariant groupData = groups.at(groupIndex).second;
+
+    KItemListGroupHeader *groupHeader = m_visibleGroups.value(firstItemIndex);
     if (!groupHeader) {
         groupHeader = groupHeaderCreator()->create(this);
-        groupHeader->setParentItem(widget);
-        m_visibleGroups.insert(widget, groupHeader);
-        connect(widget, &KItemListWidget::geometryChanged, this, &KItemListView::slotGeometryOfGroupHeaderParentChanged);
+        groupHeader->setParentItem(this);
+        groupHeader->setZValue(1.0);
+        m_visibleGroups.insert(firstItemIndex, groupHeader);
     }
-    Q_ASSERT(groupHeader->parentItem() == widget);
 
-    const int groupIndex = groupIndexForItem(index);
-    Q_ASSERT(groupIndex >= 0);
-    groupHeader->setData(groups.at(groupIndex).second);
+    groupHeader->setData(groupData);
     groupHeader->setRole(model()->groupRole());
     groupHeader->setStyleOption(m_styleOption);
     groupHeader->setScrollOrientation(scrollOrientation());
-    groupHeader->setItemIndex(index);
-
+    groupHeader->setItemIndex(firstItemIndex);
+    groupHeader->setCollapsed(m_collapsedGroups.contains(groupData));
+    groupHeader->setCollapsingEnabled(m_supportsGroupCollapsing);
     groupHeader->show();
 }
 
-void KItemListView::updateGroupHeaderLayout(KItemListWidget *widget)
+void KItemListView::updateGroupHeaderLayout(int firstItemIndex)
 {
-    KItemListGroupHeader *groupHeader = m_visibleGroups.value(widget);
-    Q_ASSERT(groupHeader);
+    KItemListGroupHeader *groupHeader = m_visibleGroups.value(firstItemIndex);
+    if (!groupHeader) {
+        return;
+    }
 
-    const int index = widget->index();
-    const QRectF groupHeaderRect = m_layouter->groupHeaderRect(index);
-    const QRectF itemRect = m_layouter->itemRect(index);
-
-    // The group-header is a child of the itemlist widget. Translate the
-    // group header position to the relative position.
+    const QRectF headerRect = m_layouter->groupHeaderRect(firstItemIndex);
     if (scrollOrientation() == Qt::Vertical) {
-        // In the vertical scroll orientation the group header should always span
-        // the whole width no matter which temporary position the parent widget
-        // has. In this case the x-position and width will be adjusted manually.
-        const qreal x = -widget->x() - itemOffset();
+        // Headers span the full item area width regardless of horizontal scroll.
+        const qreal x = -itemOffset();
         const qreal width = maximumItemOffset();
-        groupHeader->setPos(x, -groupHeaderRect.height());
-        groupHeader->resize(width, groupHeaderRect.size().height());
+        groupHeader->setPos(x, headerRect.top());
+        groupHeader->resize(width, headerRect.height());
     } else {
-        groupHeader->setPos(groupHeaderRect.x() - itemRect.x(), -widget->y());
-        groupHeader->resize(groupHeaderRect.size());
+        groupHeader->setPos(headerRect.topLeft());
+        groupHeader->resize(headerRect.size());
     }
 }
 
-void KItemListView::recycleGroupHeaderForWidget(KItemListWidget *widget)
+void KItemListView::updateGroupHeaderForWidget(KItemListWidget *widget)
 {
-    KItemListGroupHeader *header = m_visibleGroups.value(widget);
-    if (header) {
-        header->setParentItem(nullptr);
-        groupHeaderCreator()->recycle(header);
-        m_visibleGroups.remove(widget);
-        disconnect(widget, &KItemListWidget::geometryChanged, this, &KItemListView::slotGeometryOfGroupHeaderParentChanged);
+    Q_ASSERT(m_grouped);
+    if (m_layouter->isFirstGroupItem(widget->index())) {
+        updateGroupHeaderForIndex(widget->index());
     }
 }
 
@@ -2316,10 +2586,10 @@ void KItemListView::updateVisibleGroupHeaders()
     Q_ASSERT(m_grouped);
     m_layouter->markAsDirty();
 
-    QHashIterator<int, KItemListWidget *> it(m_visibleItems);
+    QHashIterator<int, KItemListGroupHeader *> it(m_visibleGroups);
     while (it.hasNext()) {
         it.next();
-        updateGroupHeaderForWidget(it.value());
+        updateGroupHeaderForIndex(it.key());
     }
 }
 
@@ -2351,6 +2621,24 @@ int KItemListView::groupIndexForItem(int index) const
     }
 
     return mid;
+}
+
+void KItemListView::toggleGroupCollapse(const QVariant &groupData)
+{
+    Q_ASSERT(m_supportsGroupCollapsing);
+
+    if (m_collapsedGroups.contains(groupData)) {
+        m_collapsedGroups.removeOne(groupData);
+    } else {
+        m_collapsedGroups.append(groupData);
+    }
+    updateCollapsedGroupsInLayouter();
+    doLayout(NoAnimation);
+}
+
+void KItemListView::updateCollapsedGroupsInLayouter()
+{
+    m_layouter->setCollapsedGroupsData(m_collapsedGroups);
 }
 
 void KItemListView::updateAlternateBackgrounds()
@@ -2541,6 +2829,7 @@ void KItemListView::applyAutomaticColumnWidths()
     // out that the padding area can be used for deselecting and dropping files.
     const qreal availableWidth = size().width();
     if (requiredWidth < availableWidth) {
+<<<<<<< lumen
         // The table fills the view: the other columns get some air, the name takes the rest.
         const qreal extra = availableWidth - requiredWidth;
         const qreal share = m_visibleRoles.count() > 1 ? extra * 0.3 / (m_visibleRoles.count() - 1) : 0;
@@ -2555,16 +2844,27 @@ void KItemListView::applyAutomaticColumnWidths()
         m_headerWidget->setColumnWidth(firstRole, std::floor(firstColumnWidth + extra - used));
         requiredWidth = m_headerWidget->leftPadding() + columnWidthsSum() + m_headerWidget->rightPadding();
     } else if (requiredWidth > availableWidth && m_visibleRoles.count() > 1) {
+=======
+        // Stretch the first column to use the whole remaining width
+        firstColumnWidth += availableWidth - requiredWidth;
+        m_headerWidget->setColumnWidth(firstRole, firstColumnWidth);
+    } else if (requiredWidth > availableWidth && (m_visibleRoles.count() > 1 || !m_horizontalScrollingEnabled)) {
+>>>>>>> dolphin-26.12.0
         // Shrink the first column to be able to show as much other
         // columns as possible
         qreal shrinkedFirstColumnWidth = firstColumnWidth - requiredWidth + availableWidth;
 
-        // TODO: A proper calculation of the minimum width depends on the implementation
-        // of KItemListWidget. Probably a kind of minimum size-hint should be introduced
-        // later.
-        const qreal minWidth = qMin(firstColumnWidth, qreal(m_styleOption.iconSize * 2 + 200));
-        if (shrinkedFirstColumnWidth < minWidth) {
-            shrinkedFirstColumnWidth = minWidth;
+        if (m_visibleRoles.count() > 1) {
+            // TODO: A proper calculation of the minimum width depends on the implementation
+            // of KItemListWidget. Probably a kind of minimum size-hint should be introduced
+            // later.
+            const qreal minWidth = qMin(firstColumnWidth, qreal(m_styleOption.iconSize * 2 + 200));
+            if (shrinkedFirstColumnWidth < minWidth) {
+                shrinkedFirstColumnWidth = minWidth;
+            }
+        } else {
+            // Without horizontal scrolling, nothing past the view could be reached.
+            shrinkedFirstColumnWidth = qMax(qreal(0), shrinkedFirstColumnWidth);
         }
 
         m_headerWidget->setColumnWidth(firstRole, shrinkedFirstColumnWidth);

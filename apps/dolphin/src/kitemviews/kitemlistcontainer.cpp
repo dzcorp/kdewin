@@ -70,6 +70,22 @@ KItemListContainer::KItemListContainer(KItemListController *controller, QWidget 
 
     m_horizontalSmoothScroller = new KItemListSmoothScroller(horizontalScrollBar(), this);
     m_verticalSmoothScroller = new KItemListSmoothScroller(verticalScrollBar(), this);
+    // Queued: a scroller stops its animation in the middle of setting up the next one, and says so
+    // from inside that. Answering there would touch the scroll bars in the one moment the guards
+    // below exist to keep away from, and would put the offset the view is passing through on a
+    // scroll bar which has already been told where it is going. By the time a queued call arrives
+    // the scroller has either started again, in which case the update is deferred once more, or
+    // really has stopped.
+    connect(m_horizontalSmoothScroller,
+            &KItemListSmoothScroller::scrollingStopped,
+            this,
+            &KItemListContainer::applyPendingScrollBarUpdates,
+            Qt::QueuedConnection);
+    connect(m_verticalSmoothScroller,
+            &KItemListSmoothScroller::scrollingStopped,
+            this,
+            &KItemListContainer::applyPendingScrollBarUpdates,
+            Qt::QueuedConnection);
 
     if (controller->model()) {
         slotModelChanged(controller->model(), nullptr);
@@ -102,6 +118,7 @@ KItemListController *KItemListContainer::controller() const
 
 void KItemListContainer::setEnabledFrame(bool enable)
 {
+    m_enabledFrame = enable;
     QGraphicsView *graphicsView = qobject_cast<QGraphicsView *>(viewport());
     if (enable) {
         setFrameShape(QFrame::StyledPanel);
@@ -109,22 +126,33 @@ void KItemListContainer::setEnabledFrame(bool enable)
         graphicsView->viewport()->setAutoFillBackground(true);
     } else {
         setFrameShape(QFrame::NoFrame);
-        // Make the background of the container transparent and apply the window-text color
-        // to the text color, so that enough contrast is given for all color
-        // schemes
-        QPalette p = graphicsView->palette();
-        p.setColor(QPalette::Active, QPalette::Text, p.color(QPalette::Active, QPalette::WindowText));
-        p.setColor(QPalette::Inactive, QPalette::Text, p.color(QPalette::Inactive, QPalette::WindowText));
-        p.setColor(QPalette::Disabled, QPalette::Text, p.color(QPalette::Disabled, QPalette::WindowText));
-        graphicsView->setPalette(p);
+        updateFramelessPalette();
         graphicsView->viewport()->setAutoFillBackground(false);
     }
 }
 
 bool KItemListContainer::enabledFrame() const
 {
-    const QGraphicsView *graphicsView = qobject_cast<QGraphicsView *>(viewport());
-    return graphicsView->autoFillBackground();
+    return m_enabledFrame;
+}
+
+void KItemListContainer::changeEvent(QEvent *event)
+{
+    QAbstractScrollArea::changeEvent(event);
+    if (event->type() == QEvent::PaletteChange && !m_enabledFrame) {
+        // The text color set on the view does not follow the palette, so it is set again.
+        updateFramelessPalette();
+    }
+}
+
+void KItemListContainer::updateFramelessPalette()
+{
+    QGraphicsView *graphicsView = qobject_cast<QGraphicsView *>(viewport());
+    QPalette p = palette();
+    p.setColor(QPalette::Active, QPalette::Text, p.color(QPalette::Active, QPalette::WindowText));
+    p.setColor(QPalette::Inactive, QPalette::Text, p.color(QPalette::Inactive, QPalette::WindowText));
+    p.setColor(QPalette::Disabled, QPalette::Text, p.color(QPalette::Disabled, QPalette::WindowText));
+    graphicsView->setPalette(p);
 }
 
 void KItemListContainer::keyPressEvent(QKeyEvent *event)
@@ -192,6 +220,23 @@ void KItemListContainer::wheelEvent(QWheelEvent *event)
 #else
     const QPoint scrollDelta = event->angleDelta();
 #endif
+    // Shift + vertical wheel scrolls horizontally, if there is something to scroll.
+    if (event->modifiers().testFlag(Qt::ShiftModifier) && scrollDelta.x() == 0 && scrollDelta.y() != 0 && horizontalScrollBar()->isVisible()) {
+        // Swap the axes and drop Shift, as QScrollBar would otherwise scroll by pages.
+        QWheelEvent swapped(event->position(),
+                            event->globalPosition(),
+                            QPoint(),
+                            QPoint(scrollDelta.y(), 0),
+                            event->buttons(),
+                            event->modifiers() & ~Qt::ShiftModifier,
+                            event->phase(),
+                            event->inverted(),
+                            event->source());
+        m_horizontalSmoothScroller->handleWheelEvent(&swapped);
+        event->setAccepted(swapped.isAccepted());
+        return;
+    }
+
     const bool scrollHorizontally = (qAbs(scrollDelta.y()) < qAbs(scrollDelta.x())) || (!verticalScrollBar()->isVisible());
     KItemListSmoothScroller *smoothScroller = scrollHorizontally ? m_horizontalSmoothScroller : m_verticalSmoothScroller;
 
@@ -296,6 +341,7 @@ void KItemListContainer::updateScrollOffsetScrollBar()
     if (view->scrollOrientation() == Qt::Vertical) {
         smoothScroller = m_verticalSmoothScroller;
         if (smoothScroller->isAnimating()) {
+            m_scrollOffsetScrollBarUpdatePending = true;
             return;
         }
         scrollOffsetScrollBar = verticalScrollBar();
@@ -312,6 +358,7 @@ void KItemListContainer::updateScrollOffsetScrollBar()
     } else {
         smoothScroller = m_horizontalSmoothScroller;
         if (smoothScroller->isAnimating()) {
+            m_scrollOffsetScrollBarUpdatePending = true;
             return;
         }
         scrollOffsetScrollBar = horizontalScrollBar();
@@ -337,6 +384,18 @@ void KItemListContainer::updateScrollOffsetScrollBar()
     }
 }
 
+void KItemListContainer::applyPendingScrollBarUpdates()
+{
+    if (m_scrollOffsetScrollBarUpdatePending) {
+        m_scrollOffsetScrollBarUpdatePending = false;
+        updateScrollOffsetScrollBar();
+    }
+    if (m_itemOffsetScrollBarUpdatePending) {
+        m_itemOffsetScrollBarUpdatePending = false;
+        updateItemOffsetScrollBar();
+    }
+}
+
 void KItemListContainer::updateItemOffsetScrollBar()
 {
     const KItemListView *view = m_controller->view();
@@ -351,6 +410,7 @@ void KItemListContainer::updateItemOffsetScrollBar()
     if (view->scrollOrientation() == Qt::Vertical) {
         smoothScroller = m_horizontalSmoothScroller;
         if (smoothScroller->isAnimating()) {
+            m_itemOffsetScrollBarUpdatePending = true;
             return;
         }
         itemOffsetScrollBar = horizontalScrollBar();
@@ -359,6 +419,7 @@ void KItemListContainer::updateItemOffsetScrollBar()
     } else {
         smoothScroller = m_verticalSmoothScroller;
         if (smoothScroller->isAnimating()) {
+            m_itemOffsetScrollBarUpdatePending = true;
             return;
         }
         itemOffsetScrollBar = verticalScrollBar();
@@ -385,6 +446,8 @@ void KItemListContainer::stopScroller()
 void KItemListContainer::updateGeometries()
 {
     QRect rect = geometry();
+
+    m_controller->view()->setHorizontalScrollingEnabled(horizontalScrollBarPolicy() != Qt::ScrollBarAlwaysOff);
 
     int extra = frameWidth() * 2;
     QStyleOption option;

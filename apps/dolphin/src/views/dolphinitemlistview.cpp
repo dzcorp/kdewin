@@ -6,6 +6,7 @@
 
 #include "dolphinitemlistview.h"
 
+#include "dolphin_columnsmodesettings.h"
 #include "dolphin_compactmodesettings.h"
 #include "dolphin_contentdisplaysettings.h"
 #include "dolphin_detailsmodesettings.h"
@@ -42,7 +43,7 @@ void DolphinItemListView::setZoomLevel(int level)
     }
 
     const bool useGlobalViewProps = GeneralSettings::globalViewProps();
-    ViewModeSettings settings(itemLayout());
+    ViewModeSettings settings = viewModeSettings();
 
     // The size belonging to the requested zoom level must be applied even when the zoom level
     // itself did not change: m_iconSize/m_previewSize may still be unset, e.g. because this is
@@ -81,6 +82,23 @@ int DolphinItemListView::zoomLevel() const
     return m_zoomLevel;
 }
 
+void DolphinItemListView::setViewMode(DolphinView::Mode mode)
+{
+    if (m_viewMode == mode) {
+        return;
+    }
+
+    m_viewMode = mode;
+
+    updateFont();
+    updateGridSize();
+}
+
+ViewModeSettings DolphinItemListView::viewModeSettings() const
+{
+    return m_viewMode ? ViewModeSettings(*m_viewMode) : ViewModeSettings(itemLayout());
+}
+
 void DolphinItemListView::setEnabledSelectionToggles(DolphinItemListView::SelectionTogglesEnabled selectionTogglesEnabled)
 {
     m_selectionTogglesEnabled = selectionTogglesEnabled;
@@ -106,6 +124,7 @@ void DolphinItemListView::readSettings()
     IconsModeSettings::self()->load();
     CompactModeSettings::self()->load();
     DetailsModeSettings::self()->load();
+    ColumnsModeSettings::self()->load();
 
     ContentDisplaySettings::self()->load();
 
@@ -128,6 +147,7 @@ void DolphinItemListView::writeSettings()
     IconsModeSettings::self()->save();
     CompactModeSettings::self()->save();
     DetailsModeSettings::self()->save();
+    ColumnsModeSettings::self()->save();
 }
 
 KItemListWidgetCreatorBase *DolphinItemListView::defaultWidgetCreator() const
@@ -169,7 +189,7 @@ void DolphinItemListView::onVisibleRolesChanged(const QList<QByteArray> &current
 
 void DolphinItemListView::updateFont()
 {
-    const ViewModeSettings settings(itemLayout());
+    const ViewModeSettings settings = viewModeSettings();
     KItemListStyleOption option = styleOption();
 
     if (settings.useSystemFont()) {
@@ -190,7 +210,7 @@ void DolphinItemListView::updateFont()
 
 void DolphinItemListView::updateGridSize()
 {
-    const ViewModeSettings settings(itemLayout());
+    const ViewModeSettings settings = viewModeSettings();
     const bool useGlobalViewProps = GeneralSettings::globalViewProps();
 
     // Calculate the size of the icon
@@ -229,7 +249,8 @@ void DolphinItemListView::updateGridSize()
 
         itemHeight = padding * 3 + iconSize + option.fontMetrics.lineSpacing();
 
-        const auto margin = style()->pixelMetric(QStyle::PM_SizeGripSize);
+        // Compact spacing keeps the room for the names and narrows the gap between items.
+        const auto margin = IconsModeSettings::compactSpacing() ? padding * 2 : style()->pixelMetric(QStyle::PM_SizeGripSize);
         horizontalMargin = margin;
         verticalMargin = margin;
         maxTextLines = IconsModeSettings::maximumTextLines();
@@ -269,6 +290,8 @@ void DolphinItemListView::updateGridSize()
     option.iconSize = iconSize;
     option.maxTextLines = maxTextLines;
     option.maxTextWidth = maxTextWidth;
+    // The folders that lead to the active column are told apart from the selection in it.
+    option.neutralInactiveSelection = m_viewMode == DolphinView::ColumnsView;
     beginTransaction();
     setStyleOption(option);
     setItemSize(QSizeF(itemWidth, itemHeight));

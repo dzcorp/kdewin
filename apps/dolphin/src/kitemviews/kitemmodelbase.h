@@ -12,6 +12,7 @@
 #include "dolphin_export.h"
 #include "kitemviews/kitemrange.h"
 #include "kitemviews/kitemset.h"
+#include "smallhash.h"
 
 #include <QHash>
 #include <QObject>
@@ -47,7 +48,7 @@ public:
     /** @return The number of items. */
     virtual int count() const = 0;
 
-    virtual QHash<QByteArray, QVariant> data(int index) const = 0;
+    virtual SmallHash data(int index) const = 0;
 
     /**
      * Sets the data for the item at \a index to the given \a values. Returns true
@@ -56,7 +57,7 @@ public:
      * The default implementation does not set the data, and will always return
      * false.
      */
-    virtual bool setData(int index, const QHash<QByteArray, QVariant> &values);
+    virtual bool setData(int index, const SmallHash &values);
 
     /**
      * Enables/disables the grouped sorting. The method KItemModelBase::onGroupedSortingChanged() will be
@@ -147,8 +148,10 @@ public:
      * beginning with string typed in through the keyboard, -1 if not found.
      * @param text              the text which has been typed in through the keyboard
      * @param startFromIndex    the index from which to start searching from
+     * @param searchBackwards   if true, search towards the beginning of the list
+     *                          (wrapping around) instead of towards the end
      */
-    virtual int indexForKeyboardSearch(const QString &text, int startFromIndex = 0) const;
+    virtual int indexForKeyboardSearch(const QString &text, int startFromIndex = 0, bool searchBackwards = false) const;
 
     /**
      * @return True, if the item with the index \a index basically supports dropping.

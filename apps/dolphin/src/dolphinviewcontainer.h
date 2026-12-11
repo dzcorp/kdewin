@@ -14,10 +14,12 @@
 
 #include <KFileItem>
 #include <KIO/Job>
+#include <KIO/StatJob>
 #include <KMessageWidget>
 #include <KUrlNavigator>
 
 #include <QElapsedTimer>
+#include <QPointer>
 #include <QPushButton>
 #include <QWidget>
 
@@ -64,6 +66,8 @@ class ThisPcPage;
 class DolphinViewContainer : public QWidget
 {
     Q_OBJECT
+
+    friend class DolphinViewContainerTest;
 
 public:
     DolphinViewContainer(const QUrl &url, QWidget *parent);
@@ -122,6 +126,7 @@ public:
      */
     DolphinUrlNavigator *urlNavigatorInternalWithHistory();
 
+    // See @viewReplaced
     const DolphinView *view() const;
     DolphinView *view();
 
@@ -248,6 +253,17 @@ public:
 
 public Q_SLOTS:
     /**
+     * Sets the view mode and stores it, replacing the view when the mode needs another class.
+     */
+    void setViewMode(DolphinView::Mode mode);
+
+    /**
+     * Restores a state that DolphinView::saveState() wrote. A state of the columns view comes back
+     * in the columns view, whatever the mode of the folder.
+     */
+    void restoreViewState(QDataStream &stream);
+
+    /**
      * Sets the current active URL, where all actions are applied. The
      * URL navigator is synchronized with this URL. The signals
      * KUrlNavigator::urlChanged() and KUrlNavigator::historyChanged()
@@ -255,6 +271,12 @@ public Q_SLOTS:
      * @see DolphinViewContainer::urlNavigator()
      */
     void setUrl(const QUrl &url);
+
+    /**
+     * The next setUrl() with \a url opens a place, which the columns view shows as its
+     * first column. The other view modes do not change.
+     */
+    void markNextUrlAsPlace(const QUrl &url);
 
     /**
      * Popups the filter bar above the status bar if \a visible is true.
@@ -267,6 +289,7 @@ public Q_SLOTS:
     void slotSplitTabDisabled();
 
 Q_SIGNALS:
+
     /**
      * Is emitted whenever the filter bar has changed its visibility state.
      */
@@ -289,6 +312,11 @@ Q_SIGNALS:
      * state.
      */
     void writeStateChanged(bool isFolderWritable);
+
+    /**
+     * Is emitted after the view has been replaced, so that its listeners connect to the new one.
+     */
+    void viewReplaced();
 
     /**
      * Is emitted when the Caption has been changed.
@@ -372,6 +400,9 @@ private Q_SLOTS:
     /**
      * Shows the information for the item \a item inside the statusbar. If the
      * item is null, the default statusbar information is shown.
+     *
+     * The MIME type and stat data the text is built from may not be cached yet,
+     * in which case they are retrieved with an asynchronous KIO::stat() job.
      */
     void showItemInfo(const KFileItem &item);
 
@@ -457,6 +488,17 @@ private Q_SLOTS:
     void slotOpenUrlFinished(KJob *job);
 
 private:
+    /** Connects m_view, again after each swapView(). */
+    void connectViewSignals();
+
+    /** Connects m_view and \a urlNavigator to each other, and shows the folder of m_view in it. */
+    void connectViewToUrlNavigator(DolphinUrlNavigator *urlNavigator);
+    /** Reverses connectViewToUrlNavigator(). */
+    void disconnectViewFromUrlNavigator(DolphinUrlNavigator *urlNavigator);
+
+    /** Replaces m_view with the view class that draws \a mode. */
+    void swapView(DolphinView::Mode mode);
+
     /**
      * Saves the state of the current view: contents position,
      * root URL, ...
@@ -522,6 +564,8 @@ private:
     QAction *m_createFolderAction;
     /// An action to open the url as file instead of as directory. Lazily initialized.
     QAction *m_openAsFile = nullptr;
+    /// An action to open the url in the default archive viewer. Lazily initialized.
+    QAction *m_openInArchiveViewer = nullptr;
 
     KMessageWidget *m_messageWidget;
 
@@ -539,6 +583,12 @@ private:
     DolphinStatusBar *m_statusBar;
     QTimer *m_statusBarTimer; // Triggers a delayed update
     QElapsedTimer m_statusBarTimestamp; // Time in ms since last update
+
+    /**
+     * Retrieves the data needed for the hovered item's status bar text. Kept around so a
+     * superseded request can be killed when the user hovers over another item.
+     */
+    QPointer<KIO::StatJob> m_hoveredItemStatJob;
     bool m_grabFocusOnUrlChange;
     /**
      * The visual state to be applied to the next UrlNavigator that gets
