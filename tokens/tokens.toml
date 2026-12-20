@@ -426,10 +426,12 @@ background = "#000000"
 spinner = "#60CDFF"      # Win11 Fluent dark-mode ProgressRing blue (matches accent.light2)
 spinner_size = 44
 spinner_stroke = 3.6
-spinner_frames = 60      # two-step plays throbber frames at 30 fps: 2.0 s per cycle (WinUI 3 ProgressRing)
+spinner_frames = 60      # Plymouth two-step ply_throbber loops in a fixed 2.0 s at 30 fps (60 frames = 1 per tick)
+spinner_cycle_ms = 2000  # KSplash ProgressRing loop duration (matches Plymouth's hardcoded 2.0 s throbber period)
 spinner_min_sweep = 18   # degrees: shortest rounded arc
 spinner_max_sweep = 210  # degrees: longest breathing arc
 limine_timeout = 3
+limine_wallpaper_style = "stretched" # "stretched", "centered", or "tiled"
 
 [install]
 wallpaper = "lumen"

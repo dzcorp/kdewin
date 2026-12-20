@@ -12,6 +12,9 @@ EOF
 
 post_upgrade() {
   echo "==> Lumen updated: running sessions apply it again; log out and back in to load the new KWin plugins."
+  if command -v plymouth-set-default-theme >/dev/null 2>&1 && [ "$(plymouth-set-default-theme 2>/dev/null)" = "lumen" ]; then
+    echo "==> Plymouth theme 'lumen' is active: run 'sudo plymouth-set-default-theme -R lumen' (or 'lumen boot on') to refresh the initramfs."
+  fi
 }
 
 pre_remove() {

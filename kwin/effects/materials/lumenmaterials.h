@@ -65,6 +65,7 @@ struct MicaCache
     EffectWindow *desktop = nullptr;
     LogicalOutput *output = nullptr;
     bool captured = false;
+    bool linear = false;
     bool needsBlur = true;
     bool wallpaperDamaged = true;
 
@@ -143,13 +144,17 @@ private:
     static bool isGecko(EffectWindow *w);
     GLTexture *capturePopup(const RenderTarget &renderTarget, const RenderViewport &viewport, EffectWindow *w, int mask, const WindowPaintData &data, const Rect &rect,
                             BlurChain &capture);
-    void drawPopup(const RenderViewport &viewport, GLTexture *source, GLTexture *popup, const Rect &scaledBackgroundRect, float opacity, bool keyOpaque, int vertexCount, const MicaCache *wallpaper);
+    void drawPopup(const RenderViewport &viewport, GLTexture *source, GLTexture *popup, const Rect &scaledBackgroundRect, const QVector4D &bodyUv,
+                   float opacity, bool keyOpaque, bool linearSpace, int vertexCount, const MicaCache *wallpaper);
     void captureWallpaper(EffectWindow *desktop, const RenderTarget &renderTarget, const RenderViewport &viewport);
     bool ensureChain(BlurChain &chain, const QSize &size, GLenum format, size_t iterations, bool *reallocated = nullptr) const;
     /// Runs down/up passes on `chain` using the first 6 vertices of the bound VBO; leaves framebuffers[1] pushed.
     void kawase(BlurChain &chain, const QSize &size, float offset, GLVertexBuffer *vbo);
     void drawOnscreen(const RenderViewport &viewport, EffectWindow *w, const WindowPaintData &data, GLTexture *source, const Rect &scaledBackgroundRect,
-                      const QMatrix4x4 &colorMatrix, float offset, const MaterialRecipe &recipe, float modulation, int vertexCount);
+                      const QMatrix4x4 &colorMatrix, float offset, const MaterialRecipe &recipe, GLTexture *noise, const QVector2D &noiseSize,
+                      bool linearSpace, float modulation, int vertexCount);
+    void invalidateAcrylic(EffectWindow *w);
+    void invalidateAllAcrylic();
     GLTexture *ensureNoiseTexture();
     /// Averages the smallest level of the wallpaper blur (one small readback per wallpaper change).
     void sampleTone(MicaCache &cache);
@@ -166,6 +171,8 @@ private:
         int halfpixelLocation;
         int tintLocation;
         int luminosityLocation;
+        int noiseSizeLocation;
+        int linearSpaceLocation;
     } m_onscreenPass;
 
     struct
@@ -180,6 +187,8 @@ private:
         int opacityLocation;
         int tintLocation;
         int luminosityLocation;
+        int noiseSizeLocation;
+        int linearSpaceLocation;
     } m_roundedOnscreenPass;
 
     struct
@@ -194,6 +203,8 @@ private:
         int opacityLocation;
         int noiseSizeLocation;
         int keyOpaqueLocation;
+        int bodyUvLocation;
+        int linearSpaceLocation;
     } m_popupPass;
 
     struct
@@ -212,16 +223,8 @@ private:
         int halfpixelLocation;
     } m_upsamplePass;
 
-    struct
-    {
-        std::unique_ptr<GLShader> shader;
-        int mvpMatrixLocation;
-        int noiseTextureSizeLocation;
-
-        std::unique_ptr<GLTexture> noiseTexture;
-        qreal noiseTextureScale = 1.0;
-        int noiseTextureStength = 0;
-    } m_noisePass;
+    std::unique_ptr<GLTexture> m_noiseTexture;
+    int m_noiseTextureStrength = 0;
 
     bool m_valid = false;
 #if KWIN_BUILD_X11

@@ -1,5 +1,5 @@
 use crate::ctx::Ctx;
-use crate::tokens::fmt_num;
+use crate::tokens::{Mode, fmt_num};
 use anyhow::Result;
 
 pub fn generate(ctx: &Ctx) -> Result<()> {
@@ -9,7 +9,8 @@ pub fn generate(ctx: &Ctx) -> Result<()> {
         .replace("{r_control}", &px("radius.control"))
         .replace("{r_overlay}", &px("radius.overlay"))
         .replace("{menu_item_h}", &px("size.menu_item_h"))
-        .replace("{ms_fast}", &format!("{}ms", t.i("motion.fast_ms")));
+        .replace("{ms_fast}", &format!("{}ms", t.i("motion.fast_ms")))
+        .replace("{close_hover}", &t.c(Mode::Dark, "close_hover").hex());
     ctx.write("apps/firefox/chrome/userChrome.css", css)?;
     ctx.write("apps/firefox/user.js", USERJS)
 }
@@ -34,11 +35,11 @@ const USERCHROME: &str = r#"/* Lumen userChrome — geometry only; colors follow
 }
 
 .tab-background { border-radius: {r_overlay} {r_overlay} 0 0 !important; margin-block: 4px 0 !important; }
-.tabbrowser-tab[selected] .tab-background { box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.12) !important; }
+.tabbrowser-tab[selected] .tab-background { box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 12%, transparent) !important; }
 .tab-content { padding-inline: 12px !important; }
 
 #urlbar-background, #searchbar { border-radius: {r_control} !important; }
-#urlbar[focused] > #urlbar-background { outline-width: 1px !important; box-shadow: inset 0 -2px AccentColor !important; }
+#urlbar[focused] > #urlbar-background { outline: none !important; box-shadow: inset 0 -2px AccentColor !important; }
 
 menupopup, panel {
   --panel-padding: 4px !important;
@@ -58,5 +59,6 @@ menupopup > menuseparator { margin-inline: 0 !important; }
   border-radius: 0 !important;
   transition: background-color {ms_fast} ease-out !important;
 }
-.titlebar-buttonbox .titlebar-close:hover { background-color: #c42b1c !important; color: white !important; }
+.titlebar-buttonbox .titlebar-close:hover { background-color: {close_hover} !important; color: white !important; }
+.titlebar-buttonbox .titlebar-close:hover:active { background-color: color-mix(in srgb, {close_hover} 90%, transparent) !important; color: color-mix(in srgb, white 70%, transparent) !important; }
 "#;

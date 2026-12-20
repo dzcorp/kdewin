@@ -753,9 +753,9 @@ msgstr ""
 msgid "Fonts"
 msgstr ""
 
-#: plasma/look-and-feel/common/contents/splash/Splash.qml:47
+#: plasma/look-and-feel/common/contents/splash/Splash.qml:71
 msgid "Welcome"
-msgstr ""
+msgstr "Benvenite"
 
 #: tools/lumen/src/welcome.rs:50
 msgid "Lumen is installed"

@@ -91,60 +91,73 @@ Item {
         anchors { fill: parent; topMargin: 1; bottomMargin: -lt.sizeFlyoutPad; leftMargin: menu.pad + 20; rightMargin: menu.pad + 20 }
         spacing: 4
 
-        PlasmaComponents3.ToolButton {
-            id: account
+        Item {
+            Layout.fillWidth: true
+            Layout.minimumWidth: 0
             Layout.preferredHeight: 40
-            leftPadding: 12
-            rightPadding: 12
-            topPadding: 4
-            bottomPadding: 4
-            Accessible.name: user.fullName || user.loginName
-            contentItem: RowLayout {
-                spacing: 12
-                KirigamiComponents.Avatar {
-                    Layout.preferredWidth: 32
-                    Layout.preferredHeight: 32
-                    name: user.fullName || user.loginName
-                    source: user.faceIconUrl
-                    cache: false
+
+            PlasmaComponents3.ToolButton {
+                id: account
+                x: LayoutMirroring.enabled ? parent.width - width : 0
+                width: Math.min(implicitWidth, parent.width)
+                height: 40
+                leftPadding: 12
+                rightPadding: 12
+                topPadding: 4
+                bottomPadding: 4
+                Accessible.name: user.fullName || user.loginName
+                PlasmaComponents3.ToolTip.text: accountLabel.text
+                PlasmaComponents3.ToolTip.visible: hovered && accountLabel.truncated
+                contentItem: RowLayout {
+                    spacing: 12
+                    KirigamiComponents.Avatar {
+                        Layout.preferredWidth: 32
+                        Layout.preferredHeight: 32
+                        name: user.fullName || user.loginName
+                        source: user.faceIconUrl
+                        cache: false
+                    }
+                    PlasmaComponents3.Label {
+                        id: accountLabel
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        text: user.fullName || user.loginName
+                        textFormat: Text.PlainText
+                        elide: Text.ElideRight
+                        font.pixelSize: lt.typeCaption[0]
+                    }
                 }
-                PlasmaComponents3.Label {
-                    text: user.fullName || user.loginName
-                    font.pixelSize: lt.typeCaption[0]
-                }
-            }
-            onClicked: accountMenu.open(0, 0)
-            PlasmaExtras.Menu {
-                id: accountMenu
-                visualParent: account
-                placement: PlasmaExtras.Menu.TopPosedLeftAlignedPopup
-                PlasmaExtras.MenuItem {
-                    text: i18n("Change account settings")
-                    icon: "system-users"
-                    onClicked: footer.act(() => KCMUtils.KCMLauncher.openSystemSettings("kcm_users"))
-                }
-                PlasmaExtras.MenuItem {
-                    text: i18n("Lock")
-                    icon: "system-lock-screen"
-                    visible: session.canLock
-                    onClicked: footer.act(() => session.lock())
-                }
-                PlasmaExtras.MenuItem {
-                    text: i18n("Switch user")
-                    icon: "system-switch-user"
-                    visible: session.canSwitchUser
-                    onClicked: footer.act(() => session.switchUser())
-                }
-                PlasmaExtras.MenuItem {
-                    text: i18n("Sign out")
-                    icon: "system-log-out"
-                    visible: session.canLogout
-                    onClicked: footer.act(() => session.requestLogout())
+                onClicked: accountMenu.openRelative()
+                PlasmaExtras.Menu {
+                    id: accountMenu
+                    visualParent: account
+                    placement: footer.LayoutMirroring.enabled ? PlasmaExtras.Menu.TopPosedRightAlignedPopup : PlasmaExtras.Menu.TopPosedLeftAlignedPopup
+                    PlasmaExtras.MenuItem {
+                        text: i18n("Change account settings")
+                        icon: "system-users"
+                        onClicked: footer.act(() => KCMUtils.KCMLauncher.openSystemSettings("kcm_users"))
+                    }
+                    PlasmaExtras.MenuItem {
+                        text: i18n("Lock")
+                        icon: "system-lock-screen"
+                        visible: session.canLock
+                        onClicked: footer.act(() => session.lock())
+                    }
+                    PlasmaExtras.MenuItem {
+                        text: i18n("Switch user")
+                        icon: "system-switch-user"
+                        visible: session.canSwitchUser
+                        onClicked: footer.act(() => session.switchUser())
+                    }
+                    PlasmaExtras.MenuItem {
+                        text: i18n("Sign out")
+                        icon: "system-log-out"
+                        visible: session.canLogout
+                        onClicked: footer.act(() => session.requestLogout())
+                    }
                 }
             }
         }
-
-        Item { Layout.fillWidth: true }
 
         Repeater {
             model: Plasmoid.configuration.footerFolders.filter(id => id in footer.places)
@@ -179,11 +192,11 @@ Item {
             text: i18n("Power")
             PlasmaComponents3.ToolTip.text: text
             PlasmaComponents3.ToolTip.visible: hovered
-            onClicked: powerMenu.open(0, 0)
+            onClicked: powerMenu.openRelative()
             PlasmaExtras.Menu {
                 id: powerMenu
                 visualParent: power
-                placement: PlasmaExtras.Menu.TopPosedRightAlignedPopup
+                placement: footer.LayoutMirroring.enabled ? PlasmaExtras.Menu.TopPosedLeftAlignedPopup : PlasmaExtras.Menu.TopPosedRightAlignedPopup
                 PlasmaExtras.MenuItem {
                     text: i18n("Lock")
                     icon: "system-lock-screen"

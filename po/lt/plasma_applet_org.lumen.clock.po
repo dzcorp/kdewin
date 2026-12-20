@@ -199,12 +199,12 @@ msgid "Flyout:"
 msgstr ""
 
 #: plasma/plasmoids/org.lumen.clock/contents/ui/ConfigGeneral.qml:115
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:155
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:173
 msgid "Show calendar"
 msgstr ""
 
 #: plasma/plasmoids/org.lumen.clock/contents/ui/ConfigTimeZones.qml:23
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:275
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:292
 msgid "Cancel"
 msgstr "Atsisakyti"
 
@@ -256,55 +256,55 @@ msgstr ""
 msgid "Choose Time Zone"
 msgstr "Pasirinkti laiko juostą"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:147
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:165
 msgid "Keep open"
 msgstr ""
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:155
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:173
 msgid "Hide calendar"
 msgstr ""
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:230
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:248
 msgid "Events"
 msgstr "Įvykiai"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:238
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:256
 msgid "Add event"
 msgstr ""
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:247
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:265
 msgid "No events for this day"
 msgstr "Tą dieną įvykių nėra"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:247
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:265
 msgid "No events for today"
 msgstr "Šiandien įvykių nėra"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:278
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:296
 msgid "Time zones"
 msgstr ""
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:386
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:404
 msgid "Show months"
 msgstr ""
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:386
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:404
 msgid "Show years"
 msgstr ""
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:403
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:421
 msgid "Today"
 msgstr ""
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:408
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:426
 msgid "Next"
 msgstr ""
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:408
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:426
 msgid "Previous"
 msgstr ""
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:676
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:694
 msgid "All day"
 msgstr ""
 
@@ -316,48 +316,48 @@ msgstr ""
 msgid "Clear group"
 msgstr ""
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:167
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:183
 msgid "Configure"
 msgstr "Konfigūruoti"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:178
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:195
 msgid "Close"
 msgstr "Užverti"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:268
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:285
 msgid "Pause"
 msgstr "Pristabdyti"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:268
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:285
 msgid "Resume"
 msgstr "Pratęsti"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:301
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:318
 msgid "Reply"
 msgstr "Atsakyti"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:315
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:332
 msgid "Type a reply…"
 msgstr "Rašykite atsakymą…"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:30
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:33
 msgid "Notifications"
 msgstr ""
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:46
-#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:403
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:49
+#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:408
 msgid "Do not disturb"
 msgstr "Netrukdyti"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:58
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:61
 msgid "Clear all"
 msgstr ""
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:70
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:73
 msgid "Do not disturb is on"
 msgstr ""
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:70
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:73
 msgid "No new notifications"
 msgstr ""
 
@@ -389,18 +389,18 @@ msgstr[1] " • %1 valandomis anksčiau"
 msgstr[2] " • %1 valandų anksčiau"
 msgstr[3] " • %1 valanda anksčiau"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:399
+#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:404
 msgid "Copy to Clipboard"
 msgstr "Kopijuoti į iškarpinę"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:410
+#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:415
 msgid "Clear all notifications"
 msgstr ""
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:416
+#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:421
 msgid "Adjust date and time…"
 msgstr ""
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:421
+#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:426
 msgid "Notification settings…"
 msgstr ""

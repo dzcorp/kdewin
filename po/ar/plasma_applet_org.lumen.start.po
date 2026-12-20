@@ -23,8 +23,8 @@ msgid "Jump to a letter"
 msgstr "الانتقال إلى حرف"
 
 #: plasma/plasmoids/org.lumen.start/contents/ui/AppsView.qml:472
-#: plasma/plasmoids/org.lumen.start/contents/ui/StartMenu.qml:273
-#: plasma/plasmoids/org.lumen.start/contents/ui/StartMenu.qml:298
+#: plasma/plasmoids/org.lumen.start/contents/ui/StartMenu.qml:277
+#: plasma/plasmoids/org.lumen.start/contents/ui/StartMenu.qml:302
 msgid "Back"
 msgstr "رجوع"
 
@@ -177,44 +177,44 @@ msgstr "قائمة"
 msgid "Next to Power:"
 msgstr "بجوار زر الطاقة:"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:122
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:136
 msgid "Change account settings"
 msgstr "تغيير إعدادات الحساب"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:127
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:188
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:141
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:201
 msgid "Lock"
 msgstr "قفل"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:133
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:147
 msgid "Switch user"
 msgstr "تبديل المستخدم"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:139
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:153
 msgid "Sign out"
 msgstr "تسجيل الخروج"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:179
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:192
 msgid "Power"
 msgstr "الطاقة"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:194
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:207
 msgid "Sleep"
 msgstr "سكون"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:200
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:213
 msgid "Hibernate"
 msgstr "إسبات"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:206
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:219
 msgid "Shut down"
 msgstr "إيقاف التشغيل"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:212
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:225
 msgid "Restart"
 msgstr "إعادة التشغيل"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:222
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:235
 msgid "Restart to UEFI Firmware Setup"
 msgstr "إعادة التشغيل إلى إعداد البرنامج الثابت UEFI"
 
@@ -224,7 +224,7 @@ msgid "Pinned"
 msgstr "المثبتة"
 
 #: plasma/plasmoids/org.lumen.start/contents/ui/PinnedSection.qml:34
-#: plasma/plasmoids/org.lumen.start/contents/ui/StartMenu.qml:272
+#: plasma/plasmoids/org.lumen.start/contents/ui/StartMenu.qml:276
 msgid "All apps"
 msgstr "كل التطبيقات"
 
@@ -242,7 +242,7 @@ msgstr "انقر بزر الماوس الأيمن على تطبيق واختر �
 
 #: plasma/plasmoids/org.lumen.start/contents/ui/RecommendedSection.qml:29
 #: plasma/plasmoids/org.lumen.start/contents/ui/RecommendedSection.qml:56
-#: plasma/plasmoids/org.lumen.start/contents/ui/StartMenu.qml:297
+#: plasma/plasmoids/org.lumen.start/contents/ui/StartMenu.qml:301
 msgid "Recommended"
 msgstr "المقترحة"
 

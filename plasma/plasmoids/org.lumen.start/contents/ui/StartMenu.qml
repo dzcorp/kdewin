@@ -151,7 +151,7 @@ FocusScope {
             NumberAnimation { duration: pageItem.active ? lt.motionNormalMs : lt.motionFastMs; easing.type: lt.easingDecel }
         }
         transform: Translate {
-            x: pageItem.active ? 0 : pageItem.side * 48
+            x: pageItem.active ? 0 : pageItem.side * (pageItem.LayoutMirroring.enabled ? -48 : 48)
             Behavior on x {
                 enabled: menu.animate
                 NumberAnimation { duration: lt.motionNormalMs; easing.type: lt.easingDecel }
@@ -192,8 +192,8 @@ FocusScope {
             Layout.preferredHeight: lt.sizeControlH
             focus: true
             placeholderText: i18n("Search for apps, settings, and documents")
-            leftPadding: 44
-            rightPadding: 12
+            leftPadding: LayoutMirroring.enabled ? 12 : 44
+            rightPadding: LayoutMirroring.enabled ? 44 : 12
             font.pixelSize: lt.typeBody[0]
             topPadding: 0
             bottomPadding: 0
@@ -228,7 +228,11 @@ FocusScope {
             }
             Kirigami.Icon {
                 roundToIconSize: false
-                anchors { left: parent.left; leftMargin: 16; verticalCenter: parent.verticalCenter }
+                anchors.left: LayoutMirroring.enabled ? undefined : parent.left
+                anchors.right: LayoutMirroring.enabled ? parent.right : undefined
+                anchors.leftMargin: 16
+                anchors.rightMargin: 16
+                anchors.verticalCenter: parent.verticalCenter
                 width: 16
                 height: 16
                 source: "search-symbolic"

@@ -23,8 +23,8 @@ msgid "Jump to a letter"
 msgstr "Bir harfe atla"
 
 #: plasma/plasmoids/org.lumen.start/contents/ui/AppsView.qml:472
-#: plasma/plasmoids/org.lumen.start/contents/ui/StartMenu.qml:273
-#: plasma/plasmoids/org.lumen.start/contents/ui/StartMenu.qml:298
+#: plasma/plasmoids/org.lumen.start/contents/ui/StartMenu.qml:277
+#: plasma/plasmoids/org.lumen.start/contents/ui/StartMenu.qml:302
 msgid "Back"
 msgstr "Geri"
 
@@ -177,44 +177,44 @@ msgstr "Liste"
 msgid "Next to Power:"
 msgstr "Güç düğmesinin yanında:"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:122
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:136
 msgid "Change account settings"
 msgstr "Hesap ayarlarını değiştir"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:127
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:188
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:141
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:201
 msgid "Lock"
 msgstr "Kilitle"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:133
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:147
 msgid "Switch user"
 msgstr "Kullanıcı değiştir"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:139
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:153
 msgid "Sign out"
 msgstr "Oturumu kapat"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:179
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:192
 msgid "Power"
 msgstr "Güç"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:194
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:207
 msgid "Sleep"
 msgstr "Uyku"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:200
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:213
 msgid "Hibernate"
 msgstr "Hazırda beklet"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:206
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:219
 msgid "Shut down"
 msgstr "Kapat"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:212
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:225
 msgid "Restart"
 msgstr "Yeniden başlat"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:222
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:235
 msgid "Restart to UEFI Firmware Setup"
 msgstr "UEFI Ürün Yazılımı Ayarlarına Yeniden Başlat"
 
@@ -224,7 +224,7 @@ msgid "Pinned"
 msgstr "Sabitlenmiş"
 
 #: plasma/plasmoids/org.lumen.start/contents/ui/PinnedSection.qml:34
-#: plasma/plasmoids/org.lumen.start/contents/ui/StartMenu.qml:272
+#: plasma/plasmoids/org.lumen.start/contents/ui/StartMenu.qml:276
 msgid "All apps"
 msgstr "Tüm uygulamalar"
 
@@ -242,7 +242,7 @@ msgstr "Bir uygulamaya sağ tıklayıp “Başlat'a sabitle”yi seçin"
 
 #: plasma/plasmoids/org.lumen.start/contents/ui/RecommendedSection.qml:29
 #: plasma/plasmoids/org.lumen.start/contents/ui/RecommendedSection.qml:56
-#: plasma/plasmoids/org.lumen.start/contents/ui/StartMenu.qml:297
+#: plasma/plasmoids/org.lumen.start/contents/ui/StartMenu.qml:301
 msgid "Recommended"
 msgstr "Önerilen"
 

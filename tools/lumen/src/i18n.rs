@@ -1,7 +1,7 @@
 //! Translations: extract with xgettext, fill from KDE's installed catalogs, compile at build time.
 //!
 //! Layout: `po/<domain>.pot` templates, `po/<lang>/<domain>.po` catalogs (installed by `ki18n_install`),
-//! `po/manual/<lang>.po` hand translations for strings no KDE catalog has.
+//! `po/manual/<lang>.tsv` hand translations for strings no KDE catalog has.
 
 use anyhow::{Context, Result, bail};
 use std::collections::{BTreeMap, HashMap, HashSet};
@@ -370,7 +370,7 @@ fn memory(lang: &str, wanted: &HashSet<String>, loose_wanted: &HashSet<String>) 
                 }
                 continue;
             }
-            if t.split('\0').any(str::is_empty) {
+            if t.split('\0').any(|s| s.trim().is_empty()) {
                 continue;
             }
             let bare = o.split_once('\u{4}').map_or(o.as_str(), |(_, rest)| rest).to_owned();

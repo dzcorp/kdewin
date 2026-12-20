@@ -753,7 +753,7 @@ msgstr "वॉलपेपर"
 msgid "Fonts"
 msgstr "फ़ॉन्ट"
 
-#: plasma/look-and-feel/common/contents/splash/Splash.qml:47
+#: plasma/look-and-feel/common/contents/splash/Splash.qml:71
 msgid "Welcome"
 msgstr "स्वागत है"
 

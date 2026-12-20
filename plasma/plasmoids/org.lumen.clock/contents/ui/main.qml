@@ -106,6 +106,7 @@ PlasmoidItem {
     // Dismissal is handled across both the calendar popup and Notification Center in Flyout.qml,
     // so a focus hand-off between them (Wayland leave then enter) never closes the flyout.
     property bool compactPressed: false
+    activationTogglesExpanded: true
     hideOnWindowDeactivate: false
     toolTipItem: Loader {
         Layout.minimumWidth: item?.implicitWidth ?? 0
@@ -250,7 +251,11 @@ PlasmoidItem {
         Layout.minimumHeight: root.vertical ? column.implicitHeight + 16 + peek : 0
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton
-        onPressedChanged: root.compactPressed = pressed
+        onPressed: mouse => {
+            root.compactPressed = mouse.button === Qt.LeftButton && !overPeek;
+        }
+        onReleased: root.compactPressed = false
+        onCanceled: root.compactPressed = false
         property int wheelDelta: 0
         onWheel: wheel => {
             if (!Plasmoid.configuration.wheelChangesTimezone || Plasmoid.configuration.selectedTimeZones.length < 2) {

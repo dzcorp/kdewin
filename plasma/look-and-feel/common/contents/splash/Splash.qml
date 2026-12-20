@@ -2,25 +2,40 @@ import QtCore
 import QtQuick
 import QtQuick.Shapes
 import org.kde.ki18n
+import org.kde.kirigami as Kirigami
 
-// KSplash: plasmashell advances `stage` 1..6; fade out once the desktop is ready.
+// KSplash: plasmashell advances `stage` 1..6 (stage 6 exits the process before reaching QML).
 Rectangle {
     id: root
-    color: "#000000"
+
+    readonly property bool lightTheme: Qt.resolvedUrl(".").toString().indexOf("org.lumen.desktop.light") >= 0
+    color: lightTheme ? "#f3f3f3" : "#000000"
 
     property int stage
+    property bool shown: false
 
     LumenTokens { id: lt; reference: root.color }
-    KLocalizedQmlContext {
+    KI18nContext {
         id: l10n
         translationDomain: "kcm_lumen"
     }
 
+    function maybeShow() {
+        if (!shown && stage >= 2) {
+            shown = true
+            if (Kirigami.Units.longDuration > 0) {
+                intro.start()
+            } else {
+                content.opacity = 1
+            }
+        }
+    }
+
+    Component.onCompleted: maybeShow()
     onStageChanged: {
-        if (stage === 2) {
-            intro.start()
-        } else if (stage === 6) {
-            outro.start()
+        maybeShow()
+        if (stage >= 5) {
+            ringFade.start()
         }
     }
 
@@ -32,10 +47,19 @@ Rectangle {
         Image {
             id: wallpaper
             anchors.fill: parent
-            source: StandardPaths.locate(StandardPaths.GenericDataLocation, "wallpapers/Lumen/contents/images_dark/3840x2160.png")
+            source: StandardPaths.locate(
+                StandardPaths.GenericDataLocation,
+                root.lightTheme
+                    ? "wallpapers/Lumen/contents/images/3840x2160.png"
+                    : "wallpapers/Lumen/contents/images_dark/3840x2160.png"
+            )
+            sourceSize: Qt.size(
+                Math.max(1, Math.ceil(width * Screen.devicePixelRatio)),
+                Math.max(1, Math.ceil(height * Screen.devicePixelRatio))
+            )
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
-            opacity: 0.42
+            opacity: root.lightTheme ? 0.65 : 0.42
         }
 
         Column {
@@ -45,7 +69,7 @@ Rectangle {
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: l10n.i18n("Welcome")
-                color: "#ffffff"
+                color: lt.textPrimary
                 font.family: lt.fontUiDisplay
                 font.pixelSize: lt.typeTitle[0]
                 font.weight: Font.DemiBold
@@ -58,6 +82,8 @@ Rectangle {
                 width: lt.bootSpinSize
                 height: lt.bootSpinSize
                 preferredRendererType: Shape.CurveRenderer
+                layer.enabled: rendererType === Shape.GeometryRenderer
+                layer.samples: 4
                 property real t: 0
 
                 function ease(u) {
@@ -80,7 +106,7 @@ Rectangle {
                     to: 1
                     duration: lt.bootSpinMs
                     loops: Animation.Infinite
-                    running: content.opacity > 0
+                    running: (intro.running || content.opacity > 0) && Kirigami.Units.longDuration > 0
                 }
 
                 ShapePath {
@@ -111,11 +137,10 @@ Rectangle {
     }
 
     OpacityAnimator {
-        id: outro
-        target: root
-        from: 1
+        id: ringFade
+        target: ring
         to: 0
-        duration: lt.motionSlowMs
+        duration: lt.motionFastMs
         easing.type: lt.easingAccel
     }
 }

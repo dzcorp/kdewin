@@ -753,7 +753,7 @@ msgstr "Fondo de pantalla"
 msgid "Fonts"
 msgstr "Fuentes"
 
-#: plasma/look-and-feel/common/contents/splash/Splash.qml:47
+#: plasma/look-and-feel/common/contents/splash/Splash.qml:71
 msgid "Welcome"
 msgstr "Te damos la bienvenida"
 

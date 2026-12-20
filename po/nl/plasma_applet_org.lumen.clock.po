@@ -199,12 +199,12 @@ msgid "Flyout:"
 msgstr "Flyout:"
 
 #: plasma/plasmoids/org.lumen.clock/contents/ui/ConfigGeneral.qml:115
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:155
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:173
 msgid "Show calendar"
 msgstr "Agenda tonen"
 
 #: plasma/plasmoids/org.lumen.clock/contents/ui/ConfigTimeZones.qml:23
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:275
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:292
 msgid "Cancel"
 msgstr "Annuleren"
 
@@ -256,55 +256,55 @@ msgstr "Dit wijzigt de systeemtijdzone niet. Wijzig op reis liever de systeemtij
 msgid "Choose Time Zone"
 msgstr "Tijdzone kiezen"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:147
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:165
 msgid "Keep open"
 msgstr "Open houden"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:155
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:173
 msgid "Hide calendar"
 msgstr "Agenda verbergen"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:230
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:248
 msgid "Events"
 msgstr "Gebeurtenissen"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:238
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:256
 msgid "Add event"
 msgstr "Afspraak toevoegen"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:247
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:265
 msgid "No events for this day"
 msgstr "Geen gebeurtenissen voor deze dag"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:247
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:265
 msgid "No events for today"
 msgstr "Geen gebeurtenissen voor vandaag"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:278
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:296
 msgid "Time zones"
 msgstr "Tijdzones"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:386
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:404
 msgid "Show months"
 msgstr "Maanden tonen"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:386
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:404
 msgid "Show years"
 msgstr "Jaren tonen"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:403
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:421
 msgid "Today"
 msgstr "Vandaag"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:408
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:426
 msgid "Next"
 msgstr "Volgende"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:408
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:426
 msgid "Previous"
 msgstr "Vorige"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:676
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:694
 msgid "All day"
 msgstr "Hele dag"
 
@@ -316,48 +316,48 @@ msgstr "Overig"
 msgid "Clear group"
 msgstr "Groep wissen"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:167
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:183
 msgid "Configure"
 msgstr "Configureren"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:178
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:195
 msgid "Close"
 msgstr "Sluiten"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:268
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:285
 msgid "Pause"
 msgstr "Pauzeren"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:268
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:285
 msgid "Resume"
 msgstr "Hervatten"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:301
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:318
 msgid "Reply"
 msgstr "Beantwoorden"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:315
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:332
 msgid "Type a reply…"
 msgstr "Een antwoord intypen…"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:30
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:33
 msgid "Notifications"
 msgstr "Meldingen"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:46
-#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:403
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:49
+#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:408
 msgid "Do not disturb"
 msgstr "Niet storen"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:58
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:61
 msgid "Clear all"
 msgstr "Alles wissen"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:70
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:73
 msgid "Do not disturb is on"
 msgstr "Niet storen staat aan"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:70
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:73
 msgid "No new notifications"
 msgstr "Geen nieuwe meldingen"
 
@@ -385,18 +385,18 @@ msgid_plural " • %1 hours earlier"
 msgstr[0] " • %1 uur vroeger"
 msgstr[1] " • %1 uren vroeger"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:399
+#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:404
 msgid "Copy to Clipboard"
 msgstr "Naar klembord kopiëren"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:410
+#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:415
 msgid "Clear all notifications"
 msgstr "Alle meldingen wissen"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:416
+#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:421
 msgid "Adjust date and time…"
 msgstr "Datum en tijd aanpassen…"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:421
+#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:426
 msgid "Notification settings…"
 msgstr "Meldingsinstellingen…"

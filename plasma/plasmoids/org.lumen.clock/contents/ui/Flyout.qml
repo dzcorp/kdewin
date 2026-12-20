@@ -46,6 +46,18 @@ ColumnLayout {
         }
     }
 
+    // Fallback if the flyout opened without either surface ever receiving Wayland activation.
+    Timer {
+        id: openGuard
+        interval: 300
+        onTriggered: {
+            if (root.expanded && !Plasmoid.configuration.pin && !root.compactPressed
+                && !centerPanel.active && !(centerPanel.popup?.active ?? false)) {
+                closeCheck.restart();
+            }
+        }
+    }
+
     Connections {
         target: centerPanel.popup
         function onActiveChanged() {
@@ -53,6 +65,7 @@ ColumnLayout {
                 return;
             }
             if (centerPanel.popup.active) {
+                openGuard.stop();
                 closeCheck.stop();
             } else {
                 closeCheck.restart();
@@ -73,10 +86,14 @@ ColumnLayout {
         id: centerPanel
 
         readonly property var popup: flyout.Window.window
+        readonly property bool topEdge: Plasmoid.location === PlasmaCore.Types.TopEdge
         // AppletPopup is a C++ QQuickWindow and has no QML screen property. Plasma's available rect is
         // screen-relative; use the applet's screen origin so vertically offset monitors stay in bounds.
         readonly property int top: root.screenGeometry.y + root.availableScreenRect.y + 8
-        readonly property int full: popup ? Math.max(0, popup.y - 12 - top) : 0
+        readonly property int bottom: root.screenGeometry.y + root.availableScreenRect.y + root.availableScreenRect.height - 8
+        readonly property int full: popup
+            ? Math.max(0, topEdge ? (bottom - (popup.y + popup.height + 12)) : (popup.y - 12 - top))
+            : 0
         readonly property int frame: margins.top + margins.bottom
 
         type: PlasmaCore.Dialog.AppletPopup
@@ -85,12 +102,13 @@ ColumnLayout {
         hideOnWindowDeactivate: false
         visible: root.expanded && (popup?.visible ?? false) && full > frame
         x: popup ? popup.x + popup.width - width : 0
-        y: popup ? popup.y - 12 - height : 0
+        y: popup ? (topEdge ? popup.y + popup.height + 12 : popup.y - 12 - height) : 0
         onActiveChanged: {
             if (!root.expanded) {
                 return;
             }
             if (active) {
+                openGuard.stop();
                 closeCheck.stop();
             } else {
                 closeCheck.restart();
@@ -748,10 +766,25 @@ ColumnLayout {
         function onExpandedChanged() {
             if (root.expanded) {
                 closeCheck.stop();
+                openGuard.restart();
                 month.resetToToday();
                 panel.positionViewAtBeginning();
+                if (panel.rows === 0) {
+                    Qt.callLater(() => {
+                        if (root.expanded && panel.rows === 0) {
+                            centerPanel.popup?.requestActivate();
+                        }
+                    });
+                }
             } else {
+                openGuard.stop();
                 closeCheck.stop();
+            }
+        }
+        function onCompactPressedChanged() {
+            if (!root.compactPressed && root.expanded && !Plasmoid.configuration.pin
+                && !centerPanel.active && !(centerPanel.popup?.active ?? false)) {
+                closeCheck.restart();
             }
         }
     }

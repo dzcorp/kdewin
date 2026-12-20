@@ -70,6 +70,8 @@ Rectangle {
                 spacing: 4
                 PlasmaComponents3.ToolButton {
                     icon.name: "media-skip-backward-symbolic"
+                    icon.width: 16
+                    icon.height: 16
                     display: PlasmaComponents3.AbstractButton.IconOnly
                     text: i18n("Previous")
                     enabled: card.player?.canGoPrevious ?? false
@@ -77,6 +79,8 @@ Rectangle {
                 }
                 PlasmaComponents3.ToolButton {
                     icon.name: card.playing ? "media-playback-pause-symbolic" : "media-playback-start-symbolic"
+                    icon.width: 16
+                    icon.height: 16
                     display: PlasmaComponents3.AbstractButton.IconOnly
                     text: card.playing ? i18n("Pause") : i18n("Play")
                     enabled: card.playing ? (card.player?.canPause ?? false) : (card.player?.canPlay ?? false)
@@ -84,6 +88,8 @@ Rectangle {
                 }
                 PlasmaComponents3.ToolButton {
                     icon.name: "media-skip-forward-symbolic"
+                    icon.width: 16
+                    icon.height: 16
                     display: PlasmaComponents3.AbstractButton.IconOnly
                     text: i18n("Next")
                     enabled: card.player?.canGoNext ?? false

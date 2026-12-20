@@ -30,7 +30,7 @@ One token source → every engine generated or compiled. Dark + Light + auto. Ta
 | Chromium / Electron | frame only (decoration + materials) | — | apps draw own UI |
 | Terminals | generated Konsole / kitty / Alacritty schemes | `gen → apps/terminals/` | |
 | Boot menu | Limine `limine.conf` theme (wallpaper, palette, font, branding) | `gen → boot/limine/` | Limine 12.9 |
-| Boot / shutdown splash + LUKS prompt | Plymouth script theme `lumen` (logo + Fluent ring spinner, fade) | `boot/plymouth/` | replaces `bgrt`; mkinitcpio `plymouth` hook present |
+| Boot / shutdown splash + LUKS prompt | Plymouth `two-step` theme `lumen` (BGRT logo + Fluent ProgressRing) | `tools/lumen/src/generate/boot.rs` | replaces `bgrt`; mkinitcpio `plymouth` hook present |
 | TTY console | vconsole palette from tokens | `gen → boot/vconsole/` | |
 | Login | **open:** Plasma Login Manager (wallpaper + our Plasma theme/colors only) **or** switch to SDDM + own QML greeter (full control) | `plasma/login/` | PLM greeter QML is compiled in |
 | Plasma splash (after login) | LnF `splash/Splash.qml` | LnF | |

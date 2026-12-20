@@ -23,8 +23,8 @@ msgid "Jump to a letter"
 msgstr "Przejdź do litery"
 
 #: plasma/plasmoids/org.lumen.start/contents/ui/AppsView.qml:472
-#: plasma/plasmoids/org.lumen.start/contents/ui/StartMenu.qml:273
-#: plasma/plasmoids/org.lumen.start/contents/ui/StartMenu.qml:298
+#: plasma/plasmoids/org.lumen.start/contents/ui/StartMenu.qml:277
+#: plasma/plasmoids/org.lumen.start/contents/ui/StartMenu.qml:302
 msgid "Back"
 msgstr "Wstecz"
 
@@ -177,44 +177,44 @@ msgstr "Lista"
 msgid "Next to Power:"
 msgstr "Obok przycisku zasilania:"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:122
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:136
 msgid "Change account settings"
 msgstr "Zmień ustawienia konta"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:127
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:188
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:141
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:201
 msgid "Lock"
 msgstr "Zablokuj"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:133
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:147
 msgid "Switch user"
 msgstr "Przełącz użytkownika"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:139
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:153
 msgid "Sign out"
 msgstr "Wyloguj"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:179
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:192
 msgid "Power"
 msgstr "Zasilania"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:194
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:207
 msgid "Sleep"
 msgstr "Uśpij"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:200
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:213
 msgid "Hibernate"
 msgstr "Hibernuj"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:206
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:219
 msgid "Shut down"
 msgstr "Wyłącz"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:212
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:225
 msgid "Restart"
 msgstr "Uruchom ponownie"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:222
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:235
 msgid "Restart to UEFI Firmware Setup"
 msgstr "Uruchom ponownie do ustawień oprogramowania UEFI"
 
@@ -224,7 +224,7 @@ msgid "Pinned"
 msgstr "Przypięte"
 
 #: plasma/plasmoids/org.lumen.start/contents/ui/PinnedSection.qml:34
-#: plasma/plasmoids/org.lumen.start/contents/ui/StartMenu.qml:272
+#: plasma/plasmoids/org.lumen.start/contents/ui/StartMenu.qml:276
 msgid "All apps"
 msgstr "Wszystkie aplikacje"
 
@@ -242,7 +242,7 @@ msgstr "Kliknij aplikację prawym przyciskiem i wybierz „Przypnij do menu Star
 
 #: plasma/plasmoids/org.lumen.start/contents/ui/RecommendedSection.qml:29
 #: plasma/plasmoids/org.lumen.start/contents/ui/RecommendedSection.qml:56
-#: plasma/plasmoids/org.lumen.start/contents/ui/StartMenu.qml:297
+#: plasma/plasmoids/org.lumen.start/contents/ui/StartMenu.qml:301
 msgid "Recommended"
 msgstr "Polecane"
 

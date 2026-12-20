@@ -55,8 +55,38 @@ jobs:
         run: make -j"$(nproc)"
       - name: Versions agree (tokens, Cargo, plugin metadata)
         run: tools/lumen/target/release/lumen version
+      - name: Translation completeness (FULL_LANGS)
+        run: |
+          python3 - <<'EOF'
+          import pathlib, re, sys
+          src = pathlib.Path("tools/lumen/src/i18n.rs").read_text()
+          m = re.search(r"FULL_LANGS:[^=]*=\s*&\[([^\]]+)\]", src)
+          langs = re.findall(r'"([^"]+)"', m.group(1))
+          pots = sorted(pathlib.Path("po").glob("*.pot"))
+          missing = []
+          for lang in langs:
+              for pot in pots:
+                  po = pathlib.Path("po") / lang / f"{pot.stem}.po"
+                  if not po.is_file():
+                      missing.append(f"{lang}/{pot.stem}.po (missing file)")
+                      continue
+                  lines = po.read_text().splitlines()
+                  in_header = True
+                  for i, l in enumerate(lines, 1):
+                      if l.startswith('msgid "') and l != 'msgid ""':
+                          in_header = False
+                      if not in_header and re.match(r'^msgstr(\[\d+\])? "\s*"$', l):
+                          if i >= len(lines) or not lines[i].startswith('"'):
+                              missing.append(f"{lang}/{pot.stem}.po:{i} (empty translation)")
+          if missing:
+              print("\n".join(missing[:30]), file=sys.stderr)
+              sys.exit(1)
+          print(f"OK: {len(langs)} FULL_LANGS x {len(pots)} domains 100% translated")
+          EOF
       - name: Tray checks
         run: make check-tray
+      - name: Settings checks
+        run: make check-settings
       - name: Generator benchmark
         run: make bench-gen
 

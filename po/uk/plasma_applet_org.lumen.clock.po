@@ -199,12 +199,12 @@ msgid "Flyout:"
 msgstr "Спливне вікно:"
 
 #: plasma/plasmoids/org.lumen.clock/contents/ui/ConfigGeneral.qml:115
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:155
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:173
 msgid "Show calendar"
 msgstr "Показувати календар"
 
 #: plasma/plasmoids/org.lumen.clock/contents/ui/ConfigTimeZones.qml:23
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:275
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:292
 msgid "Cancel"
 msgstr "Скасувати"
 
@@ -256,55 +256,55 @@ msgstr "Це не змінює загальносистемний часовий
 msgid "Choose Time Zone"
 msgstr "Виберіть часовий пояс"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:147
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:165
 msgid "Keep open"
 msgstr "Не закривати"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:155
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:173
 msgid "Hide calendar"
 msgstr "Сховати календар"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:230
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:248
 msgid "Events"
 msgstr "Події"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:238
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:256
 msgid "Add event"
 msgstr "Додати подію"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:247
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:265
 msgid "No events for this day"
 msgstr "На цей день подій немає"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:247
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:265
 msgid "No events for today"
 msgstr "На сьогодні подій немає"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:278
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:296
 msgid "Time zones"
 msgstr "Часові пояси"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:386
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:404
 msgid "Show months"
 msgstr "Показати місяці"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:386
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:404
 msgid "Show years"
 msgstr "Показати роки"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:403
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:421
 msgid "Today"
 msgstr "Сьогодні"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:408
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:426
 msgid "Next"
 msgstr "Наступний"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:408
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:426
 msgid "Previous"
 msgstr "Попередній"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:676
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:694
 msgid "All day"
 msgstr "Увесь день"
 
@@ -316,48 +316,48 @@ msgstr "Інше"
 msgid "Clear group"
 msgstr "Очистити групу"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:167
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:183
 msgid "Configure"
 msgstr "Налаштувати"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:178
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:195
 msgid "Close"
 msgstr "Закрити"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:268
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:285
 msgid "Pause"
 msgstr "Призупинити"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:268
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:285
 msgid "Resume"
 msgstr "Продовжити"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:301
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:318
 msgid "Reply"
 msgstr "Відповісти"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:315
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:332
 msgid "Type a reply…"
 msgstr "Введіть відповідь…"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:30
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:33
 msgid "Notifications"
 msgstr "Сповіщення"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:46
-#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:403
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:49
+#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:408
 msgid "Do not disturb"
 msgstr "Не турбувати"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:58
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:61
 msgid "Clear all"
 msgstr "Очистити все"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:70
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:73
 msgid "Do not disturb is on"
 msgstr "Режим «Не турбувати» увімкнено"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:70
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:73
 msgid "No new notifications"
 msgstr "Немає нових сповіщень"
 
@@ -389,18 +389,18 @@ msgstr[1] " • на %1 години раніше"
 msgstr[2] " • на %1 годин раніше"
 msgstr[3] " • на %1 годину раніше"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:399
+#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:404
 msgid "Copy to Clipboard"
 msgstr "Скопіювати до буфера"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:410
+#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:415
 msgid "Clear all notifications"
 msgstr "Очистити всі сповіщення"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:416
+#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:421
 msgid "Adjust date and time…"
 msgstr "Налаштувати дату і час…"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:421
+#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:426
 msgid "Notification settings…"
 msgstr "Параметри сповіщень…"

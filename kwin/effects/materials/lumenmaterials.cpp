@@ -37,9 +37,7 @@
 #include <KDecoration3/Decoration>
 #include <KSharedConfig>
 
-#include <QGuiApplication>
 #include <QMatrix4x4>
-#include <QScreen>
 #include <QScopeGuard>
 #include <QTime>
 #include <QWindow>
@@ -130,11 +128,32 @@ static QVector3D currentTone(const MicaCache &cache)
     return cache.toneFrom + (cache.toneTo - cache.toneFrom) * (t * t * (3 - 2 * t));
 }
 
+static bool isLinearTarget(const RenderTarget &renderTarget)
+{
+    return renderTarget.colorDescription()
+        && renderTarget.colorDescription()->transferFunction().type == TransferFunction::linear;
+}
+
+static float linearToSrgbChannel(float c)
+{
+    const float v = std::max(0.0f, c);
+    return v < 0.0031308f ? v * 12.92f : 1.055f * std::pow(v, 1.0f / 2.4f) - 0.055f;
+}
+
+static QVector3D linearToSrgb(const QVector3D &c)
+{
+    return QVector3D(linearToSrgbChannel(c.x()), linearToSrgbChannel(c.y()), linearToSrgbChannel(c.z()));
+}
+
 static std::unique_ptr<GLShader> loadShader(const char *vert, const char *frag)
 {
-    return ShaderManager::instance()->generateCustomShader(ShaderTrait::MapTexture,
-                                                           LumenShaders::source(vert),
-                                                           LumenShaders::source(frag));
+    const QByteArray vertSrc = LumenShaders::source(vert);
+    const QByteArray fragSrc = LumenShaders::source(frag);
+    if (vertSrc.isEmpty() || fragSrc.isEmpty()) {
+        qCWarning(LUMEN_MATERIALS) << "Missing embedded shader source:" << vert << frag;
+        return nullptr;
+    }
+    return ShaderManager::instance()->generateCustomShader(ShaderTrait::MapTexture, vertSrc, fragSrc);
 }
 
 LumenMaterialsEffect::LumenMaterialsEffect()
@@ -148,9 +167,8 @@ LumenMaterialsEffect::LumenMaterialsEffect()
     m_roundedOnscreenPass.shader = loadShader("onscreen_rounded.vert", "onscreen_rounded.frag");
     m_downsamplePass.shader = loadShader("vertex.vert", "downsample.frag");
     m_upsamplePass.shader = loadShader("vertex.vert", "upsample.frag");
-    m_noisePass.shader = loadShader("vertex.vert", "noise.frag");
     m_popupPass.shader = loadShader("popup.vert", "popup.frag");
-    if (!m_onscreenPass.shader || !m_roundedOnscreenPass.shader || !m_downsamplePass.shader || !m_upsamplePass.shader || !m_noisePass.shader || !m_popupPass.shader) {
+    if (!m_onscreenPass.shader || !m_roundedOnscreenPass.shader || !m_downsamplePass.shader || !m_upsamplePass.shader || !m_popupPass.shader) {
         qCWarning(LUMEN_MATERIALS) << "Failed to load shaders";
         return;
     }
@@ -162,6 +180,11 @@ LumenMaterialsEffect::LumenMaterialsEffect()
     m_onscreenPass.halfpixelLocation = s->uniformLocation("halfpixel");
     m_onscreenPass.tintLocation = s->uniformLocation("tint");
     m_onscreenPass.luminosityLocation = s->uniformLocation("luminosity");
+    m_onscreenPass.noiseSizeLocation = s->uniformLocation("noiseSize");
+    m_onscreenPass.linearSpaceLocation = s->uniformLocation("linearSpace");
+    ShaderManager::instance()->pushShader(s);
+    s->setUniform("noiseUnit", 1);
+    ShaderManager::instance()->popShader();
 
     s = m_roundedOnscreenPass.shader.get();
     m_roundedOnscreenPass.mvpMatrixLocation = s->uniformLocation("modelViewProjectionMatrix");
@@ -173,6 +196,11 @@ LumenMaterialsEffect::LumenMaterialsEffect()
     m_roundedOnscreenPass.opacityLocation = s->uniformLocation("opacity");
     m_roundedOnscreenPass.tintLocation = s->uniformLocation("tint");
     m_roundedOnscreenPass.luminosityLocation = s->uniformLocation("luminosity");
+    m_roundedOnscreenPass.noiseSizeLocation = s->uniformLocation("noiseSize");
+    m_roundedOnscreenPass.linearSpaceLocation = s->uniformLocation("linearSpace");
+    ShaderManager::instance()->pushShader(s);
+    s->setUniform("noiseUnit", 1);
+    ShaderManager::instance()->popShader();
 
     s = m_popupPass.shader.get();
     m_popupPass.mvpMatrixLocation = s->uniformLocation("modelViewProjectionMatrix");
@@ -186,6 +214,8 @@ LumenMaterialsEffect::LumenMaterialsEffect()
     m_popupPass.opacityLocation = s->uniformLocation("opacity");
     m_popupPass.noiseSizeLocation = s->uniformLocation("noiseSize");
     m_popupPass.keyOpaqueLocation = s->uniformLocation("keyOpaque");
+    m_popupPass.bodyUvLocation = s->uniformLocation("bodyUv");
+    m_popupPass.linearSpaceLocation = s->uniformLocation("linearSpace");
     ShaderManager::instance()->pushShader(s);
     s->setUniform("popupUnit", 1);
     s->setUniform("noiseUnit", 2);
@@ -200,10 +230,6 @@ LumenMaterialsEffect::LumenMaterialsEffect()
     m_upsamplePass.mvpMatrixLocation = s->uniformLocation("modelViewProjectionMatrix");
     m_upsamplePass.offsetLocation = s->uniformLocation("offset");
     m_upsamplePass.halfpixelLocation = s->uniformLocation("halfpixel");
-
-    s = m_noisePass.shader.get();
-    m_noisePass.mvpMatrixLocation = s->uniformLocation("modelViewProjectionMatrix");
-    m_noisePass.noiseTextureSizeLocation = s->uniformLocation("noiseTextureSize");
 
     initBlurStrengthValues();
     readColorScheme();
@@ -223,11 +249,16 @@ LumenMaterialsEffect::LumenMaterialsEffect()
     }
 #endif
 
-    waylandServer()->backgroundEffectManager()->addBlurCapability();
+    if (waylandServer() && waylandServer()->backgroundEffectManager()) {
+        waylandServer()->backgroundEffectManager()->addBlurCapability();
+    }
 
     connect(effects, &EffectsHandler::windowAdded, this, &LumenMaterialsEffect::slotWindowAdded);
     connect(effects, &EffectsHandler::windowDeleted, this, &LumenMaterialsEffect::slotWindowDeleted);
     connect(effects, &EffectsHandler::viewRemoved, this, &LumenMaterialsEffect::slotViewRemoved);
+    connect(effects, &EffectsHandler::screenLockingChanged, this, [this](bool) {
+        invalidateAllAcrylic();
+    });
 #if KWIN_BUILD_X11
     connect(effects, &EffectsHandler::propertyNotify, this, &LumenMaterialsEffect::slotPropertyNotify);
     connect(effects, &EffectsHandler::xcbConnectionChanged, this, [this]() {
@@ -245,7 +276,9 @@ LumenMaterialsEffect::LumenMaterialsEffect()
 
 LumenMaterialsEffect::~LumenMaterialsEffect()
 {
-    waylandServer()->backgroundEffectManager()->removeBlurCapability();
+    if (m_valid && waylandServer() && waylandServer()->backgroundEffectManager()) {
+        waylandServer()->backgroundEffectManager()->removeBlurCapability();
+    }
 }
 
 void LumenMaterialsEffect::initBlurStrengthValues()
@@ -398,11 +431,32 @@ void LumenMaterialsEffect::updateBlurRegion(EffectWindow *w)
     }
 }
 
+void LumenMaterialsEffect::invalidateAcrylic(EffectWindow *w)
+{
+    if (auto it = m_windows.find(w); it != m_windows.end()) {
+        for (auto &[view, chain] : it->second.render) {
+            chain.rect = Rect();
+        }
+    }
+}
+
+void LumenMaterialsEffect::invalidateAllAcrylic()
+{
+    for (auto &[window, data] : m_windows) {
+        for (auto &[view, chain] : data.render) {
+            chain.rect = Rect();
+        }
+    }
+}
+
 void LumenMaterialsEffect::updateBlurBounds(EffectWindow *w)
 {
     auto it = m_windows.find(w);
     if (it == m_windows.end()) {
         return;
+    }
+    if (it->second.frame.has_value()) {
+        it->second.frame = decorationBlurRegion(w);
     }
     if (it->second.popup) {
         it->second.keyOpaque = !isGecko(w);
@@ -426,9 +480,11 @@ void LumenMaterialsEffect::slotWindowAdded(EffectWindow *w)
     }
     if (w->isDesktop()) {
         // Exposed wallpaper repaints with unchanged pixels; only real wallpaper damage needs a new Mica blur.
-        connect(w, &EffectWindow::windowDamaged, this, [this]() {
+        connect(w, &EffectWindow::windowDamaged, this, [this, w]() {
             for (auto &[view, cache] : m_mica) {
-                cache.wallpaperDamaged = true;
+                if (cache.desktop == w || !cache.desktop) {
+                    cache.wallpaperDamaged = true;
+                }
             }
         });
     }
@@ -444,12 +500,14 @@ void LumenMaterialsEffect::slotWindowAdded(EffectWindow *w)
         updateBlurBounds(win);
     });
     connect(w, &EffectWindow::windowHiddenChanged, this, [this](EffectWindow *win) {
-        if (auto it = m_windows.find(win); it != m_windows.end()) {
-            for (auto &[view, chain] : it->second.render) {
-                chain.rect = Rect();
-            }
-            updateBlurBounds(win);
-        }
+        invalidateAcrylic(win);
+        updateBlurBounds(win);
+    });
+    connect(w, &EffectWindow::minimizedChanged, this, [this](EffectWindow *win) {
+        invalidateAcrylic(win);
+    });
+    connect(w, &EffectWindow::windowDesktopsChanged, this, [this](EffectWindow *win) {
+        invalidateAcrylic(win);
     });
     updateBlurRegion(w);
 }
@@ -667,6 +725,9 @@ bool LumenMaterialsEffect::drawWindow(const RenderTarget &renderTarget, const Re
 
 bool LumenMaterialsEffect::ensureChain(BlurChain &chain, const QSize &size, GLenum format, size_t iterations, bool *reallocated) const
 {
+    if (size.isEmpty()) {
+        return false;
+    }
     if (chain.framebuffers.size() == iterations + 1 && chain.textures[0]->size() == size && chain.textures[0]->internalFormat() == format) {
         return true;
     }
@@ -675,6 +736,7 @@ bool LumenMaterialsEffect::ensureChain(BlurChain &chain, const QSize &size, GLen
     }
     chain.framebuffers.clear();
     chain.textures.clear();
+    const auto scissor = disableScissor();
     glClearColor(0, 0, 0, 0);
     for (size_t i = 0; i <= iterations; ++i) {
         const QSize levelSize(std::max(1, size.width() >> i), std::max(1, size.height() >> i));
@@ -736,16 +798,22 @@ void LumenMaterialsEffect::captureWallpaper(EffectWindow *desktop, const RenderT
 {
     MicaCache &cache = m_mica[m_currentView];
     const Rect viewRect = viewport.renderRect().rounded();
+    if (viewRect.isEmpty()) {
+        return;
+    }
     GLenum format = GL_RGBA8;
     if (renderTarget.texture()) {
         format = renderTarget.texture()->internalFormat();
     }
-    bool reallocated = cache.rect != viewRect;
+    const bool linear = isLinearTarget(renderTarget);
+    bool reallocated = cache.rect != viewRect || cache.linear != linear;
     if (!ensureChain(cache.chain, viewRect.size(), format, m_micaIterations, &reallocated)) {
+        cache.captured = false;
         return;
     }
     if (reallocated) {
         cache.rect = viewRect;
+        cache.linear = linear;
         cache.captured = false;
         cache.wallpaperDamaged = true;
     }
@@ -763,7 +831,9 @@ void LumenMaterialsEffect::captureWallpaper(EffectWindow *desktop, const RenderT
     glClear(GL_COLOR_BUFFER_BIT);
     WindowPaintData paintData;
     const bool drawn = effects->drawWindow(target, offscreen, desktop, PAINT_WINDOW_OPAQUE, Region::infinite(), paintData);
-    // Mica is opaque even where the desktop surface is not.
+    // Mica is opaque even where the desktop surface is not. drawWindow() may have mutated scissor or clear color.
+    glDisable(GL_SCISSOR_TEST);
+    glClearColor(0, 0, 0, 1);
     glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_TRUE);
     glClear(GL_COLOR_BUFFER_BIT);
     glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
@@ -781,11 +851,29 @@ void LumenMaterialsEffect::captureWallpaper(EffectWindow *desktop, const RenderT
 }
 
 void LumenMaterialsEffect::drawOnscreen(const RenderViewport &viewport, EffectWindow *w, const WindowPaintData &data, GLTexture *source, const Rect &scaledBackgroundRect,
-                                        const QMatrix4x4 &colorMatrix, float offset, const MaterialRecipe &recipe, float modulation, int vertexCount)
+                                        const QMatrix4x4 &colorMatrix, float offset, const MaterialRecipe &recipe, GLTexture *noise, const QVector2D &noiseSize,
+                                        bool linearSpace, float modulation, int vertexCount)
 {
     QMatrix4x4 projectionMatrix = viewport.projectionMatrix();
     projectionMatrix.translate(scaledBackgroundRect.x(), scaledBackgroundRect.y());
     const QVector2D halfpixel(0.5 / source->width(), 0.5 / source->height());
+    const bool useNoise = noise != nullptr && noiseSize.x() > 0.0f;
+
+    auto bindTextures = [&] {
+        if (useNoise) {
+            glActiveTexture(GL_TEXTURE1);
+            noise->bind();
+            glActiveTexture(GL_TEXTURE0);
+        }
+        source->bind();
+    };
+    auto unbindTextures = [&] {
+        if (useNoise) {
+            glActiveTexture(GL_TEXTURE1);
+            noise->unbind();
+            glActiveTexture(GL_TEXTURE0);
+        }
+    };
 
     if (const BorderRadius cornerRadius = w->window()->borderRadius(); !cornerRadius.isNull()) {
         auto *s = m_roundedOnscreenPass.shader.get();
@@ -797,7 +885,8 @@ void LumenMaterialsEffect::drawOnscreen(const RenderViewport &viewport, EffectWi
             w->frameGeometry().height() * data.yScale(),
         };
         const RectF nativeBox = transformedRect.scaled(viewport.scale()).rounded().translated(-scaledBackgroundRect.topLeft());
-        const BorderRadius nativeCornerRadius = cornerRadius.scaled(viewport.scale()).rounded();
+        const qreal cornerScale = viewport.scale() * std::max<qreal>(0.0, std::min(data.xScale(), data.yScale()));
+        const BorderRadius nativeCornerRadius = cornerRadius.scaled(cornerScale).rounded();
         s->setUniform(m_roundedOnscreenPass.mvpMatrixLocation, projectionMatrix);
         s->setUniform(m_roundedOnscreenPass.colorMatrixLocation, colorMatrix);
         s->setUniform(m_roundedOnscreenPass.halfpixelLocation, halfpixel);
@@ -807,11 +896,14 @@ void LumenMaterialsEffect::drawOnscreen(const RenderViewport &viewport, EffectWi
         s->setUniform(m_roundedOnscreenPass.opacityLocation, modulation);
         s->setUniform(m_roundedOnscreenPass.tintLocation, recipe.tint);
         s->setUniform(m_roundedOnscreenPass.luminosityLocation, recipe.luminosity);
-        source->bind();
+        s->setUniform(m_roundedOnscreenPass.noiseSizeLocation, useNoise ? noiseSize : QVector2D());
+        s->setUniform(m_roundedOnscreenPass.linearSpaceLocation, int(linearSpace));
+        bindTextures();
         glEnable(GL_BLEND);
         glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
         GLVertexBuffer::streamingBuffer()->draw(GL_TRIANGLES, 6, vertexCount);
         glDisable(GL_BLEND);
+        unbindTextures();
         ShaderManager::instance()->popShader();
         return;
     }
@@ -824,7 +916,9 @@ void LumenMaterialsEffect::drawOnscreen(const RenderViewport &viewport, EffectWi
     s->setUniform(m_onscreenPass.offsetLocation, offset);
     s->setUniform(m_onscreenPass.tintLocation, recipe.tint);
     s->setUniform(m_onscreenPass.luminosityLocation, recipe.luminosity);
-    source->bind();
+    s->setUniform(m_onscreenPass.noiseSizeLocation, useNoise ? noiseSize : QVector2D());
+    s->setUniform(m_onscreenPass.linearSpaceLocation, int(linearSpace));
+    bindTextures();
     if (modulation < 1.0) {
         glEnable(GL_BLEND);
         glBlendColor(0, 0, 0, modulation);
@@ -834,6 +928,7 @@ void LumenMaterialsEffect::drawOnscreen(const RenderViewport &viewport, EffectWi
     if (modulation < 1.0) {
         glDisable(GL_BLEND);
     }
+    unbindTextures();
     ShaderManager::instance()->popShader();
 }
 
@@ -842,8 +937,7 @@ GLTexture *LumenMaterialsEffect::ensureNoiseTexture()
     if (m_noiseStrength == 0) {
         return nullptr;
     }
-    const qreal scale = std::max(1.0, QGuiApplication::primaryScreen()->logicalDotsPerInch() / 96.0);
-    if (!m_noisePass.noiseTexture || m_noisePass.noiseTextureScale != scale || m_noisePass.noiseTextureStength != m_noiseStrength) {
+    if (!m_noiseTexture || m_noiseTextureStrength != m_noiseStrength) {
         std::srand(uint(QTime::currentTime().msec()));
         QImage noiseImage(QSize(256, 256), QImage::Format_Grayscale8);
         for (int y = 0; y < noiseImage.height(); y++) {
@@ -852,17 +946,15 @@ GLTexture *LumenMaterialsEffect::ensureNoiseTexture()
                 line[x] = std::rand() % (m_noiseStrength + 1);
             }
         }
-        noiseImage = noiseImage.scaled(noiseImage.size() * scale);
-        m_noisePass.noiseTexture = GLTexture::upload(noiseImage);
-        if (!m_noisePass.noiseTexture) {
+        m_noiseTexture = GLTexture::upload(noiseImage);
+        if (!m_noiseTexture) {
             return nullptr;
         }
-        m_noisePass.noiseTexture->setFilter(GL_NEAREST);
-        m_noisePass.noiseTexture->setWrapMode(GL_REPEAT);
-        m_noisePass.noiseTextureScale = scale;
-        m_noisePass.noiseTextureStength = m_noiseStrength;
+        m_noiseTexture->setFilter(GL_NEAREST);
+        m_noiseTexture->setWrapMode(GL_REPEAT);
+        m_noiseTextureStrength = m_noiseStrength;
     }
-    return m_noisePass.noiseTexture.get();
+    return m_noiseTexture.get();
 }
 
 /// Six vertices: two triangles covering `r`, texcoords from `uv` (flipped V like framebuffer blits).
@@ -939,6 +1031,8 @@ void LumenMaterialsEffect::sampleTone(MicaCache &cache)
     glPixelStorei(GL_PACK_SKIP_ROWS, 0);
     glPixelStorei(GL_PACK_SKIP_PIXELS, 0);
     GLint componentType = GL_NONE;
+    while (glGetError() != GL_NO_ERROR) {
+    }
     // GLES readback must match the actual attachment, even if its requested texture format differs.
     glGetFramebufferAttachmentParameteriv(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_FRAMEBUFFER_ATTACHMENT_COMPONENT_TYPE, &componentType);
     if (componentType == GL_FLOAT) {
@@ -965,9 +1059,13 @@ void LumenMaterialsEffect::sampleTone(MicaCache &cache)
         weight += rgba[i + 3];
     }
     if (weight <= 0 || cache.toneReadError != GL_NO_ERROR) {
+        cache.toneDirty = false;
         return;
     }
-    const QVector3D tone = sum / weight;
+    QVector3D tone = sum / weight;
+    if (cache.linear) {
+        tone = linearToSrgb(tone);
+    }
     cache.toneFrom = cache.toneValid ? currentTone(cache) : tone;
     cache.toneTo = tone;
     cache.toneStart = ToneClock::now();
@@ -983,32 +1081,38 @@ void LumenMaterialsEffect::sampleTone(MicaCache &cache)
 
 MicaCache *LumenMaterialsEffect::wallpaperFor(const EffectWindow *w)
 {
-    MicaCache *current = nullptr;
-    if (auto it = m_mica.find(m_currentView); it != m_mica.end() && it->second.captured) {
-        current = &it->second;
-        if (current->toneValid) {
-            return current;
-        }
+    auto ready = [](const MicaCache &c) {
+        return c.captured && c.chain.textures.size() >= 2;
+    };
+    if (auto it = m_mica.find(m_currentView); it != m_mica.end() && ready(it->second)) {
+        return &it->second;
     }
     // Screenshots use temporary render views without a wallpaper cache of their own.
+    MicaCache *screenFallback = nullptr;
     for (auto &[view, cache] : m_mica) {
-        if (cache.captured && cache.toneValid && cache.output == w->screen()) {
-            return &cache;
+        if (ready(cache) && cache.output == w->screen()) {
+            if (cache.toneValid) {
+                return &cache;
+            }
+            screenFallback = &cache;
         }
     }
+    if (screenFallback) {
+        return screenFallback;
+    }
     MicaCache *best = nullptr;
-    qreal largest = 0;
+    qreal largest = -1;
     for (auto &[view, cache] : m_mica) {
-        if (cache.captured && cache.toneValid) {
+        if (ready(cache)) {
             const Rect overlap = cache.rect.intersected(w->frameGeometry().rounded());
             const qreal area = qreal(overlap.width()) * overlap.height();
-            if (area > largest) {
+            if (area > largest || (area == largest && cache.toneValid && (!best || !best->toneValid))) {
                 largest = area;
                 best = &cache;
             }
         }
     }
-    return best ? best : current;
+    return best;
 }
 
 MaterialRecipe LumenMaterialsEffect::toned(const MaterialRecipe &base, const MicaCache *wallpaper) const
@@ -1053,12 +1157,22 @@ bool LumenMaterialsEffect::blur(const RenderTarget &renderTarget, const RenderVi
     MicaCache *wallpaper = wallpaperFor(w);
     const bool useMica = materialFor(w, blurInfo) == Material::Mica && wallpaper != nullptr;
     // Mica samples the cached wallpaper rather than the live render target, so it stays valid during
-    // window transforms (e.g. sheet animations, Overview) as long as the screen itself isn't transformed.
+    // 2D window transforms (e.g. Overview) as long as the screen isn't transformed and there is no 3D/mesh deformation.
     if (useMica) {
-        if (mask & PAINT_SCREEN_TRANSFORMED) {
+        const bool non2d = !qFuzzyIsNull(data.rotationAngle())
+            || !qFuzzyIsNull(data.zTranslation())
+            || !qFuzzyCompare(data.zScale(), 1.0);
+        const bool has2d = !qFuzzyCompare(data.xScale(), 1.0)
+            || !qFuzzyCompare(data.yScale(), 1.0)
+            || !qFuzzyIsNull(data.xTranslation())
+            || !qFuzzyIsNull(data.yTranslation());
+        if ((mask & PAINT_SCREEN_TRANSFORMED) || non2d || ((mask & PAINT_WINDOW_TRANSFORMED) && !has2d)) {
             return false;
         }
     } else if (!shouldBlur(w, mask, data)) {
+        if (auto renderIt = blurInfo.render.find(m_currentView); renderIt != blurInfo.render.end()) {
+            renderIt->second.rect = Rect();
+        }
         return false;
     }
 
@@ -1073,8 +1187,12 @@ bool LumenMaterialsEffect::blur(const RenderTarget &renderTarget, const RenderVi
 
     const Rect backgroundRect = blurShape.boundingRect().rounded();
     const Rect scaledBackgroundRect = backgroundRect.scaled(viewport.scale()).rounded();
+    if (backgroundRect.isEmpty() || scaledBackgroundRect.isEmpty()) {
+        return false;
+    }
     const Rect deviceBackgroundRect = viewport.mapToDeviceCoordinates(backgroundRect).rounded();
     const auto opacity = w->opacity() * data.opacity();
+    const bool linearSpace = isLinearTarget(renderTarget);
 
     QList<RectF> effectiveShape;
     effectiveShape.reserve(blurShape.rects().size());
@@ -1136,7 +1254,8 @@ bool LumenMaterialsEffect::blur(const RenderTarget &renderTarget, const RenderVi
             GLFramebuffer::popFramebuffer();
             cache.needsBlur = false;
         }
-        drawOnscreen(viewport, w, data, cache.chain.textures[1].get(), scaledBackgroundRect, m_micaColorMatrix, m_micaOffset, toned(m_micaRecipe, wallpaper), modulation, vertexCount);
+        drawOnscreen(viewport, w, data, cache.chain.textures[1].get(), scaledBackgroundRect, m_micaColorMatrix, m_micaOffset, toned(m_micaRecipe, wallpaper),
+                     nullptr, QVector2D(), linearSpace, modulation, vertexCount);
         vbo->unbindArrays();
         return false;
     }
@@ -1151,13 +1270,24 @@ bool LumenMaterialsEffect::blur(const RenderTarget &renderTarget, const RenderVi
         return false;
     }
 
-    const Region screenBounds(viewport.renderRect().rounded());
+    const Region screenBounds(viewport.renderRect().roundedIn());
+    const bool fullUpdate = reallocated || renderInfo.rect != backgroundRect || deviceRegion == Region::infinite();
     Region dirtyRegion;
-    if (reallocated || renderInfo.rect != backgroundRect || deviceRegion == Region::infinite()) {
+    if (fullUpdate) {
         renderInfo.rect = backgroundRect;
         dirtyRegion = Region(backgroundRect) & screenBounds;
+        if (dirtyRegion != Region(backgroundRect)) {
+            GLFramebuffer::pushFramebuffer(renderInfo.framebuffers[0].get());
+            glClearColor(0, 0, 0, 0);
+            glClear(GL_COLOR_BUFFER_BIT);
+            GLFramebuffer::popFramebuffer();
+        }
     } else {
-        dirtyRegion = viewport.mapFromDeviceCoordinatesAligned(deviceRegion) & backgroundRect & screenBounds;
+        const qreal scale = viewport.scale();
+        const Region logicalDirty = (scale == std::floor(scale))
+            ? viewport.mapFromDeviceCoordinatesAligned(deviceRegion)
+            : viewport.mapFromDeviceCoordinatesContained(deviceRegion);
+        dirtyRegion = logicalDirty & backgroundRect & screenBounds;
     }
     for (const Rect &dirtyRect : dirtyRegion.rects()) {
         renderInfo.framebuffers[0]->blitFromRenderTarget(renderTarget, viewport, dirtyRect, dirtyRect.translated(-backgroundRect.topLeft()));
@@ -1184,32 +1314,24 @@ bool LumenMaterialsEffect::blur(const RenderTarget &renderTarget, const RenderVi
     kawase(renderInfo, backgroundRect.size(), float(m_offset), vbo);
     GLFramebuffer::popFramebuffer();
     if (popup) {
-        drawPopup(viewport, renderInfo.textures[1].get(), popup, scaledBackgroundRect, opacity, blurInfo.keyOpaque, vertexCount, wallpaper);
+        const RectF frame = w->frameGeometry().intersected(RectF(backgroundRect));
+        QVector4D bodyUv(0.0f, 0.0f, 1.0f, 1.0f);
+        if (!frame.isEmpty()) {
+            const float u0 = float((frame.left() - backgroundRect.left()) / backgroundRect.width());
+            const float uSpan = float(frame.width() / backgroundRect.width());
+            // Framebuffer V is flipped in pushQuad (top -> 1, bottom -> 0).
+            const float v0 = float(1.0 - (frame.bottom() - backgroundRect.top()) / backgroundRect.height());
+            const float vSpan = float(frame.height() / backgroundRect.height());
+            bodyUv = QVector4D(u0, v0, uSpan, vSpan);
+        }
+        drawPopup(viewport, renderInfo.textures[1].get(), popup, scaledBackgroundRect, bodyUv, opacity, blurInfo.keyOpaque, linearSpace, vertexCount, wallpaper);
         vbo->unbindArrays();
         return true;
     }
-    drawOnscreen(viewport, w, data, renderInfo.textures[1].get(), scaledBackgroundRect, m_colorMatrix, float(m_offset), toned(m_acrylicRecipe, wallpaper), modulation, vertexCount);
-
-    if (m_noiseStrength > 0) {
-        // Additive noise masks banding in smooth blurred gradients (Fluent Acrylic grain).
-        glEnable(GL_BLEND);
-        if (opacity < 1.0) {
-            glBlendFunc(GL_CONSTANT_ALPHA, GL_ONE);
-        } else {
-            glBlendFunc(GL_ONE, GL_ONE);
-        }
-        if (GLTexture *noiseTexture = ensureNoiseTexture()) {
-            ShaderManager::instance()->pushShader(m_noisePass.shader.get());
-            QMatrix4x4 projectionMatrix = viewport.projectionMatrix();
-            projectionMatrix.translate(scaledBackgroundRect.x(), scaledBackgroundRect.y());
-            m_noisePass.shader->setUniform(m_noisePass.mvpMatrixLocation, projectionMatrix);
-            m_noisePass.shader->setUniform(m_noisePass.noiseTextureSizeLocation, QVector2D(noiseTexture->width(), noiseTexture->height()));
-            noiseTexture->bind();
-            vbo->draw(GL_TRIANGLES, 6, vertexCount);
-            ShaderManager::instance()->popShader();
-        }
-        glDisable(GL_BLEND);
-    }
+    GLTexture *noise = ensureNoiseTexture();
+    const QVector2D noiseSize = noise ? QVector2D(noise->width() * viewport.scale(), noise->height() * viewport.scale()) : QVector2D();
+    drawOnscreen(viewport, w, data, renderInfo.textures[1].get(), scaledBackgroundRect, m_colorMatrix, float(m_offset), toned(m_acrylicRecipe, wallpaper),
+                 noise, noiseSize, linearSpace, modulation, vertexCount);
     vbo->unbindArrays();
     return false;
 }
@@ -1235,11 +1357,13 @@ GLTexture *LumenMaterialsEffect::capturePopup(const RenderTarget &renderTarget, 
     return drawn ? capture.textures[0].get() : nullptr;
 }
 
-void LumenMaterialsEffect::drawPopup(const RenderViewport &viewport, GLTexture *source, GLTexture *popup, const Rect &scaledBackgroundRect, float opacity, bool keyOpaque, int vertexCount, const MicaCache *wallpaper)
+void LumenMaterialsEffect::drawPopup(const RenderViewport &viewport, GLTexture *source, GLTexture *popup, const Rect &scaledBackgroundRect, const QVector4D &bodyUv,
+                                     float opacity, bool keyOpaque, bool linearSpace, int vertexCount, const MicaCache *wallpaper)
 {
     QMatrix4x4 projectionMatrix = viewport.projectionMatrix();
     projectionMatrix.translate(scaledBackgroundRect.x(), scaledBackgroundRect.y());
     GLTexture *noise = ensureNoiseTexture();
+    const QVector2D noiseSize = noise ? QVector2D(noise->width() * viewport.scale(), noise->height() * viewport.scale()) : QVector2D();
     auto *s = m_popupPass.shader.get();
     ShaderManager::instance()->pushShader(s);
     s->setUniform(m_popupPass.mvpMatrixLocation, projectionMatrix);
@@ -1252,8 +1376,10 @@ void LumenMaterialsEffect::drawPopup(const RenderViewport &viewport, GLTexture *
         s->setUniform(m_popupPass.luminosityLocation[i], r.luminosity);
     }
     s->setUniform(m_popupPass.opacityLocation, opacity);
-    s->setUniform(m_popupPass.noiseSizeLocation, noise ? QVector2D(noise->width(), noise->height()) : QVector2D());
+    s->setUniform(m_popupPass.noiseSizeLocation, noiseSize);
     s->setUniform(m_popupPass.keyOpaqueLocation, int(keyOpaque));
+    s->setUniform(m_popupPass.bodyUvLocation, bodyUv);
+    s->setUniform(m_popupPass.linearSpaceLocation, int(linearSpace));
     if (noise) {
         glActiveTexture(GL_TEXTURE2);
         noise->bind();

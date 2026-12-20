@@ -92,6 +92,19 @@ Item {
 
     // A card per notification, 4 px apart: time on top, then picture and text (Windows Notification Center).
     implicitHeight: shrinking ? folded : content.implicitHeight + 24 + 4
+    activeFocusOnTab: buttonCount > 0 || clickable
+    onActiveFocusChanged: if (activeFocus) armed = true
+    Keys.onReturnPressed: if (clickable) activate()
+    Keys.onEnterPressed: if (clickable) activate()
+    Keys.onDeletePressed: if (closable) close()
+    Connections {
+        target: root
+        function onExpandedChanged() {
+            if (!root.expanded) {
+                note.replying = false;
+            }
+        }
+    }
     Behavior on implicitHeight {
         enabled: note.textMotion
         NumberAnimation { duration: lt.motionSlowMs; easing.type: Easing.InOutCubic }
@@ -152,13 +165,16 @@ Item {
                     active: note.armed
                     sourceComponent: Row {
                         property bool shown
+                        readonly property bool focused: cfgBtn.activeFocus || closeBtn.activeFocus
+                        readonly property bool revealed: note.hovered || note.activeFocus || focused
                         spacing: 2
-                        opacity: note.hovered && shown ? 1 : 0
-                        enabled: note.hovered
+                        opacity: revealed && shown ? 1 : 0
+                        enabled: revealed
                         Behavior on opacity { NumberAnimation { duration: lt.motionFasterMs } }
                         Component.onCompleted: shown = true
 
                         PlasmaComponents3.ToolButton {
+                            id: cfgBtn
                             visible: note.configurable
                             width: 24
                             height: 24
@@ -170,6 +186,7 @@ Item {
                             onClicked: history.configure(note.sourceIndex())
                         }
                         PlasmaComponents3.ToolButton {
+                            id: closeBtn
                             visible: note.closable
                             width: 24
                             height: 24
@@ -308,14 +325,21 @@ Item {
                         Loader {
                             Layout.fillWidth: true
                             Layout.topMargin: 6
-                            active: note.replying
+                            active: note.replying && root.expanded
                             visible: active
                             onLoaded: item.forceActiveFocus()
                             sourceComponent: PlasmaComponents3.TextField {
                                 placeholderText: note.model?.replyPlaceholderText || i18n("Type a reply…")
+                                Keys.onEscapePressed: event => {
+                                    note.replying = false;
+                                    event.accepted = true;
+                                }
                                 onAccepted: {
                                     if (text !== "") {
-                                        history.reply(note.sourceIndex(), text, NotificationManager.Notifications.Close);
+                                        const closeMode = note.model?.resident ? NotificationManager.Notifications.None : NotificationManager.Notifications.Close;
+                                        history.reply(note.sourceIndex(), text, closeMode);
+                                        text = "";
+                                        note.replying = false;
                                     }
                                 }
                             }

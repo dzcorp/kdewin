@@ -3,22 +3,28 @@ find_package(KDecoration3 REQUIRED)
 find_package(KF6 ${KF_MIN_VERSION} REQUIRED COMPONENTS Config)
 find_package(XCB REQUIRED COMPONENTS XCB)
 
-set(LUMEN_SHADER_FILES
-    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/downsample.frag
-    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/noise.frag
-    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/onscreen.frag
-    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/onscreen_rounded.frag
-    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/onscreen_rounded.vert
-    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/popup.frag
-    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/popup.vert
-    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/upsample.frag
-    ${CMAKE_CURRENT_SOURCE_DIR}/shaders/vertex.vert
+set(LUMEN_SHADER_NAMES
+    downsample.frag
+    onscreen.frag
+    onscreen_rounded.frag
+    onscreen_rounded.vert
+    popup.frag
+    popup.vert
+    upsample.frag
+    vertex.vert
 )
+set(LUMEN_SHADER_FILES)
+foreach(_shader IN LISTS LUMEN_SHADER_NAMES)
+    list(APPEND LUMEN_SHADER_FILES ${CMAKE_CURRENT_SOURCE_DIR}/shaders/${_shader})
+endforeach()
+string(JOIN "," LUMEN_SHADER_NAMES_CSV ${LUMEN_SHADER_NAMES})
+
 set(LUMEN_SHADERS_HEADER ${CMAKE_CURRENT_BINARY_DIR}/lumenshaders.h)
 add_custom_command(
     OUTPUT ${LUMEN_SHADERS_HEADER}
     COMMAND ${CMAKE_COMMAND}
         -DSHADER_DIR=${CMAKE_CURRENT_SOURCE_DIR}/shaders
+        -DSHADER_NAMES=${LUMEN_SHADER_NAMES_CSV}
         -DOUTPUT_FILE=${LUMEN_SHADERS_HEADER}
         -P ${CMAKE_CURRENT_SOURCE_DIR}/embed_shaders.cmake
     DEPENDS ${LUMEN_SHADER_FILES} ${CMAKE_CURRENT_SOURCE_DIR}/embed_shaders.cmake

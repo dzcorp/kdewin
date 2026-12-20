@@ -96,9 +96,11 @@ KWin.TabBoxSwitcher {
                                 }
                                 PlasmaComponents3.ToolButton {
                                     visible: cell.model.closeable && typeof tabBox.model.close !== "undefined" && (cell.containsMouse || cell.current)
-                                    Layout.preferredWidth: 20
-                                    Layout.preferredHeight: 20
+                                    Layout.preferredWidth: 24
+                                    Layout.preferredHeight: 24
                                     icon.name: "window-close-symbolic"
+                                    icon.width: 16
+                                    icon.height: 16
                                     display: PlasmaComponents3.AbstractButton.IconOnly
                                     onClicked: tabBox.model.close(cell.index)
                                 }

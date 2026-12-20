@@ -29,7 +29,7 @@
   - `system/…` → root-only (plymouth, limine, vconsole, pacman hook)
   - `apps/…` → firefox, kitty, alacritty
 
-Static package sources (`plasma/`, `kwin/effects-js/`, `boot/`) are copied by `assemble`:
+Static package sources (`plasma/`, `kwin/effects-js/`, `qqc2/`, `kirigami-style/`) are copied by `assemble`:
 - text files get `@@path.to.token@@` replaced (mode-specific keys use `@@color.dark.x@@`).
 - every dir holding a `.qml` that references `LumenTokens` receives generated `LumenTokens.qml`.
 - `plasma/look-and-feel/common/` merges into each variant (`dark/`, `light/`).

@@ -199,12 +199,12 @@ msgid "Flyout:"
 msgstr "浮出控件:"
 
 #: plasma/plasmoids/org.lumen.clock/contents/ui/ConfigGeneral.qml:115
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:155
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:173
 msgid "Show calendar"
 msgstr "显示日历"
 
 #: plasma/plasmoids/org.lumen.clock/contents/ui/ConfigTimeZones.qml:23
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:275
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:292
 msgid "Cancel"
 msgstr "取消"
 
@@ -256,55 +256,55 @@ msgstr "这不会更改系统时区。旅行时请改为切换系统时区。"
 msgid "Choose Time Zone"
 msgstr "选择时区"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:147
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:165
 msgid "Keep open"
 msgstr "保持打开"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:155
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:173
 msgid "Hide calendar"
 msgstr "隐藏日历"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:230
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:248
 msgid "Events"
 msgstr "事件"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:238
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:256
 msgid "Add event"
 msgstr "添加事件"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:247
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:265
 msgid "No events for this day"
 msgstr "这一天没有事件"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:247
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:265
 msgid "No events for today"
 msgstr "今天没有事件"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:278
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:296
 msgid "Time zones"
 msgstr "时区"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:386
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:404
 msgid "Show months"
 msgstr "显示月份"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:386
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:404
 msgid "Show years"
 msgstr "显示年份"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:403
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:421
 msgid "Today"
 msgstr "今天"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:408
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:426
 msgid "Next"
 msgstr "下一个"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:408
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:426
 msgid "Previous"
 msgstr "上一个"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:676
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:694
 msgid "All day"
 msgstr "全天"
 
@@ -316,48 +316,48 @@ msgstr "其他"
 msgid "Clear group"
 msgstr "清除组"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:167
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:183
 msgid "Configure"
 msgstr "配置"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:178
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:195
 msgid "Close"
 msgstr "关闭"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:268
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:285
 msgid "Pause"
 msgstr "暂停"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:268
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:285
 msgid "Resume"
 msgstr "继续"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:301
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:318
 msgid "Reply"
 msgstr "回复"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:315
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationItem.qml:332
 msgid "Type a reply…"
 msgstr "输入回复…"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:30
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:33
 msgid "Notifications"
 msgstr "通知"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:46
-#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:403
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:49
+#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:408
 msgid "Do not disturb"
 msgstr "勿扰模式"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:58
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:61
 msgid "Clear all"
 msgstr "全部清除"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:70
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:73
 msgid "Do not disturb is on"
 msgstr "免打扰已开启"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:70
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:73
 msgid "No new notifications"
 msgstr "没有新通知"
 
@@ -383,18 +383,18 @@ msgid " • %1 hour earlier"
 msgid_plural " • %1 hours earlier"
 msgstr[0] " • %1 小时之前"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:399
+#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:404
 msgid "Copy to Clipboard"
 msgstr "复制到剪贴板"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:410
+#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:415
 msgid "Clear all notifications"
 msgstr "清除所有通知"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:416
+#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:421
 msgid "Adjust date and time…"
 msgstr "调整日期和时间…"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:421
+#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:426
 msgid "Notification settings…"
 msgstr "通知设置…"

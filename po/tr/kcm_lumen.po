@@ -753,7 +753,7 @@ msgstr "Duvar kâğıdı"
 msgid "Fonts"
 msgstr "Yazı tipleri"
 
-#: plasma/look-and-feel/common/contents/splash/Splash.qml:47
+#: plasma/look-and-feel/common/contents/splash/Splash.qml:71
 msgid "Welcome"
 msgstr "Hoş geldiniz"
 

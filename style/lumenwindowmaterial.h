@@ -1,8 +1,8 @@
 #pragma once
 
+#include <QHash>
+#include <QMetaObject>
 #include <QObject>
-#include <QPointer>
-#include <QSet>
 
 class QWidget;
 
@@ -23,6 +23,6 @@ private:
     void updateBlur(QWidget *w);
     void clearWindowFills(QWidget *w);
 
-    QSet<QWidget *> m_windows;
+    QHash<QWidget *, QMetaObject::Connection> m_windows;
 };
 }

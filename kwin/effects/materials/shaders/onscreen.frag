@@ -1,6 +1,7 @@
 #version 140
 
 uniform sampler2D texUnit;
+uniform sampler2D noiseUnit;
 uniform mat4 colorMatrix;
 uniform float offset;
 uniform vec2 halfpixel;
@@ -9,6 +10,24 @@ uniform vec2 halfpixel;
 // brightness while the backdrop keeps its hue, then the premultiplied tint. luminosity = (target luma, opacity).
 uniform vec4 tint;
 uniform vec2 luminosity;
+uniform vec2 noiseSize; // zero: no grain
+uniform bool linearSpace;
+
+vec3 toSrgb(vec3 c)
+{
+    vec3 v = max(c, vec3(0.0));
+    vec3 lo = v * 12.92;
+    vec3 hi = 1.055 * pow(v, vec3(1.0 / 2.4)) - 0.055;
+    return mix(lo, hi, step(vec3(0.0031308), v));
+}
+
+vec3 toLinear(vec3 c)
+{
+    vec3 v = max(c, vec3(0.0));
+    vec3 lo = v / 12.92;
+    vec3 hi = pow((v + 0.055) / 1.055, vec3(2.4));
+    return mix(lo, hi, step(vec3(0.04045), v));
+}
 
 vec3 setLum(vec3 c, float l)
 {
@@ -28,8 +47,19 @@ vec3 setLum(vec3 c, float l)
 
 vec4 material(vec4 c)
 {
+    if (linearSpace && c.a > 0.0) {
+        c.rgb = toSrgb(c.rgb / c.a) * c.a;
+    }
+    c = c * colorMatrix;
     c.rgb = mix(c.rgb, setLum(c.rgb, luminosity.x) * c.a, luminosity.y);
-    return c * (1.0 - tint.a) + tint;
+    vec4 m = c * (1.0 - tint.a) + tint;
+    if (noiseSize.x > 0.0) {
+        m.rgb += texture(noiseUnit, gl_FragCoord.xy / noiseSize).rrr * m.a;
+    }
+    if (linearSpace && m.a > 0.0) {
+        m.rgb = toLinear(m.rgb / m.a) * m.a;
+    }
+    return m;
 }
 
 in vec2 uv;
@@ -47,6 +77,5 @@ void main(void)
     sum += texture(texUnit, uv + vec2(0.0, -halfpixel.y * 2.0) * offset);
     sum += texture(texUnit, uv + vec2(-halfpixel.x, -halfpixel.y) * offset) * 2.0;
 
-    vec4 c = (sum / 12.0) * colorMatrix;
-    fragColor = material(c);
+    fragColor = material(sum / 12.0);
 }

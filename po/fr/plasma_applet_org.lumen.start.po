@@ -23,8 +23,8 @@ msgid "Jump to a letter"
 msgstr "Aller à une lettre"
 
 #: plasma/plasmoids/org.lumen.start/contents/ui/AppsView.qml:472
-#: plasma/plasmoids/org.lumen.start/contents/ui/StartMenu.qml:273
-#: plasma/plasmoids/org.lumen.start/contents/ui/StartMenu.qml:298
+#: plasma/plasmoids/org.lumen.start/contents/ui/StartMenu.qml:277
+#: plasma/plasmoids/org.lumen.start/contents/ui/StartMenu.qml:302
 msgid "Back"
 msgstr "Retour"
 
@@ -177,44 +177,44 @@ msgstr "Liste"
 msgid "Next to Power:"
 msgstr "À côté de l’alimentation :"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:122
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:136
 msgid "Change account settings"
 msgstr "Modifier les paramètres du compte"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:127
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:188
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:141
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:201
 msgid "Lock"
 msgstr "Verrouiller"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:133
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:147
 msgid "Switch user"
 msgstr "Changer d'utilisateur"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:139
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:153
 msgid "Sign out"
 msgstr "Se déconnecter"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:179
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:192
 msgid "Power"
 msgstr "Alimentation"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:194
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:207
 msgid "Sleep"
 msgstr "Mettre en veille"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:200
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:213
 msgid "Hibernate"
 msgstr "Mettre en veille prolongée"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:206
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:219
 msgid "Shut down"
 msgstr "Arrêter"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:212
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:225
 msgid "Restart"
 msgstr "Redémarrer"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:222
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:235
 msgid "Restart to UEFI Firmware Setup"
 msgstr "Redémarrer dans la configuration du micrologiciel UEFI"
 
@@ -224,7 +224,7 @@ msgid "Pinned"
 msgstr "Épinglé"
 
 #: plasma/plasmoids/org.lumen.start/contents/ui/PinnedSection.qml:34
-#: plasma/plasmoids/org.lumen.start/contents/ui/StartMenu.qml:272
+#: plasma/plasmoids/org.lumen.start/contents/ui/StartMenu.qml:276
 msgid "All apps"
 msgstr "Toutes les applications"
 
@@ -242,7 +242,7 @@ msgstr "Cliquez avec le bouton droit sur une application et choisissez « Éping
 
 #: plasma/plasmoids/org.lumen.start/contents/ui/RecommendedSection.qml:29
 #: plasma/plasmoids/org.lumen.start/contents/ui/RecommendedSection.qml:56
-#: plasma/plasmoids/org.lumen.start/contents/ui/StartMenu.qml:297
+#: plasma/plasmoids/org.lumen.start/contents/ui/StartMenu.qml:301
 msgid "Recommended"
 msgstr "Recommandé"
 

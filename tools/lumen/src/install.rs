@@ -26,6 +26,8 @@ const SYS_STATE: &str = "/usr/share/lumen";
 const DOLPHIN_BIN: &str = "/usr/local/bin/dolphin";
 const DOLPHIN_DROPIN: &str = "/etc/systemd/user/plasma-dolphin.service.d/lumen.conf";
 const PLM_HOME: &str = "/var/lib/plasmalogin";
+const PLM_BIN: &str = "/usr/bin/plasmalogin";
+const PLM_CONF: &str = "/etc/plasmalogin.conf";
 const GREETER_KWIN_UNIT: &str = "/usr/lib/systemd/user/plasma-login-kwin_wayland.service";
 const GREETER_KWIN_DROPIN: &str = "/etc/systemd/user/plasma-login-kwin_wayland.service.d/lumen.conf";
 /// Kirigami as installed, except a patched FormLayout (settings forms as Windows cards). Every other entry links to
@@ -120,6 +122,23 @@ fn root_read(path: &str) -> Option<String> {
         return std::fs::read_to_string(path).ok();
     }
     Command::new("sudo").args(["cat", path]).output().ok().filter(|o| o.status.success()).map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
+}
+
+fn root_output(prog: &str, args: &[&str]) -> Option<String> {
+    let o = if is_root() {
+        Command::new(prog).args(args).output().ok()?
+    } else {
+        Command::new("sudo").arg(prog).args(args).output().ok()?
+    };
+    o.status.success().then(|| String::from_utf8_lossy(&o.stdout).trim().to_owned())
+}
+
+fn has_plasmalogin() -> bool {
+    Path::new(PLM_BIN).is_file() || Path::new(PLM_CONF).exists()
+}
+
+fn safe_config_val(v: &str) -> bool {
+    !v.is_empty() && !v.starts_with('-') && !v.bytes().any(|b| b < 0x20 || b == 0x7f)
 }
 
 /// The value under the user's own file (distribution and look-and-feel defaults), if any.
@@ -441,6 +460,7 @@ pub fn install_system(ctx: &Ctx, no_boot: bool) -> Result<()> {
             if src == "system/plymouth/themes" {
                 root_cmd("rm", &["-rf", "/usr/share/plymouth/themes/lumen"])?;
             }
+            root_cmd("mkdir", &["-p", dst])?;
             root_cmd("cp", &["-rT", &out(src), dst])?;
         }
     }
@@ -474,6 +494,8 @@ pub fn install_system(ctx: &Ctx, no_boot: bool) -> Result<()> {
     refresh_shell(ctx)?;
     if !no_boot {
         boot(ctx, true)?;
+    } else if output("plymouth-set-default-theme", &[]).as_deref() == Some("lumen") {
+        println!("note: Plymouth theme 'lumen' updated on disk; run `sudo plymouth-set-default-theme -R lumen` (or `lumen boot on`) to refresh initramfs");
     }
     login(ctx, true)?;
     println!("system install done");
@@ -559,7 +581,17 @@ pub fn pre_remove(ctx: &Ctx) -> Result<()> {
     let fonts = Path::new(WIN_FONTS).is_dir();
     root_cmd(
         "rm",
-        &["-rf", SHELL_DST, KIRIGAMI_SHADOW, GREETER_KWIN_DROPIN, "/var/cache/lumen", &format!("{SYS_STATE}/prev-plymouth"), WIN_FONTS, &format!("/etc/fonts/conf.d/{FONT_CONF}")],
+        &[
+            "-rf",
+            SHELL_DST,
+            KIRIGAMI_SHADOW,
+            GREETER_KWIN_DROPIN,
+            "/var/cache/lumen",
+            &format!("{SYS_STATE}/prev-plymouth"),
+            &format!("{SYS_STATE}/prev-login-wallpaper"),
+            WIN_FONTS,
+            &format!("/etc/fonts/conf.d/{FONT_CONF}"),
+        ],
     )?;
     if fonts {
         try_run("fc-cache", &["-f"]);
@@ -570,8 +602,16 @@ pub fn pre_remove(ctx: &Ctx) -> Result<()> {
 /// Rebuild the shell-package copy from the current stock package plus the Lumen overlay.
 pub fn refresh_shell(ctx: &Ctx) -> Result<()> {
     kirigami_shadow(ctx)?;
-    if Path::new("/etc/plasmalogin.conf").exists() {
+    if has_plasmalogin() {
         greeter_input_method(ctx)?;
+        if root_read(&format!("{PLM_HOME}/.config/kdeglobals")).is_some_and(|s| s.lines().any(|l| l.starts_with("LookAndFeelPackage=org.lumen."))) {
+            let _ = root_cmd("sh", &["-c", &format!("rm -f {PLM_HOME}/.cache/ksvg-elements {PLM_HOME}/.cache/plasma_theme_*.kcache")]);
+        }
+    }
+    let esp = esp_path();
+    let limine_img = ctx.out_path("system/limine/lumen.png");
+    if limine_img.is_file() && root_exists(&format!("{esp}/lumen.png")) {
+        let _ = root_cmd("install", &["-m644", &limine_img.to_string_lossy(), &format!("{esp}/lumen.png")]);
     }
     let overlay = ctx.out_path("system/shell-overlay");
     if !overlay.is_dir() || !Path::new(SHELL_SRC).is_dir() {
@@ -827,8 +867,10 @@ pub fn boot(ctx: &Ctx, on: bool) -> Result<()> {
         let _ = root_cmd("systemctl", &["disable", "lumen-vtrgb.service"]);
     }
     if output("plymouth-set-default-theme", &[]).as_deref() == Some("lumen") {
-        let prev = std::fs::read_to_string(format!("{SYS_STATE}/prev-plymouth")).unwrap_or_else(|_| "bgrt".into());
-        root_cmd("plymouth-set-default-theme", &["-R", prev.trim()])?;
+        let saved = root_read(&format!("{SYS_STATE}/prev-plymouth")).unwrap_or_default();
+        let prev = saved.trim();
+        let theme = if safe_config_val(prev) && prev != "lumen" { prev } else { "bgrt" };
+        root_cmd("plymouth-set-default-theme", &["-R", theme])?;
     }
     let esp = esp_path();
     let backup = format!("{esp}/limine.conf.lumen-backup");
@@ -842,28 +884,51 @@ pub fn boot(ctx: &Ctx, on: bool) -> Result<()> {
 }
 
 pub fn login(ctx: &Ctx, on: bool) -> Result<()> {
-    if !Path::new("/etc/plasmalogin.conf").exists() {
+    if !has_plasmalogin() {
+        if on {
+            println!("login: Plasma Login Manager not found ({PLM_BIN}), skipped");
+        }
         return Ok(());
     }
     if on {
         greeter_input_method(ctx)?;
-        return login_screen();
+        return login_screen(ctx);
     }
     root_cmd("rm", &["-f", GREETER_KWIN_DROPIN])?;
     let prev_wp = format!("{SYS_STATE}/prev-login-wallpaper");
+    let cur_image = root_output(
+        "kreadconfig6",
+        &["--file", PLM_CONF, "--group", "Greeter", "--group", "Wallpaper", "--group", "org.kde.image", "--group", "General", "--key", "Image"],
+    )
+    .unwrap_or_default();
+    let lumen_wp = cur_image.contains("/wallpapers/Lumen");
     if root_exists(&prev_wp) {
-        let prev = root_read(&prev_wp).unwrap_or_default();
-        let prev = prev.trim();
-        if prev.is_empty() {
-            let _ = root_cmd("kwriteconfig6", &["--file", "/etc/plasmalogin.conf", "--group", "Greeter", "--group", "Wallpaper", "--group", "org.kde.image", "--group", "General", "--key", "Image", "--delete"]);
-        } else {
-            let _ = root_cmd("kwriteconfig6", &["--file", "/etc/plasmalogin.conf", "--group", "Greeter", "--group", "Wallpaper", "--group", "org.kde.image", "--group", "General", "--key", "Image", prev]);
+        if lumen_wp || cur_image.is_empty() {
+            let saved = root_read(&prev_wp).unwrap_or_default();
+            let (prev_plugin, prev_image) = parse_saved_login_wallpaper(&saved);
+            if safe_config_val(prev_plugin) {
+                root_cmd("kwriteconfig6", &["--file", PLM_CONF, "--group", "Greeter", "--key", "WallpaperPluginId", prev_plugin])?;
+            } else {
+                root_cmd("kwriteconfig6", &["--file", PLM_CONF, "--group", "Greeter", "--key", "WallpaperPluginId", "--delete"])?;
+            }
+            if safe_config_val(prev_image) {
+                root_cmd(
+                    "kwriteconfig6",
+                    &["--file", PLM_CONF, "--group", "Greeter", "--group", "Wallpaper", "--group", "org.kde.image", "--group", "General", "--key", "Image", prev_image],
+                )?;
+            } else {
+                root_cmd(
+                    "kwriteconfig6",
+                    &["--file", PLM_CONF, "--group", "Greeter", "--group", "Wallpaper", "--group", "org.kde.image", "--group", "General", "--key", "Image", "--delete"],
+                )?;
+            }
         }
-        let _ = root_cmd("rm", &["-f", &prev_wp]);
-    } else if output("kreadconfig6", &["--file", "/etc/plasmalogin.conf", "--group", "Greeter", "--group", "Wallpaper", "--group", "org.kde.image", "--group", "General", "--key", "Image"])
-        .is_some_and(|v| v.contains("/wallpapers/Lumen"))
-    {
-        let _ = root_cmd("kwriteconfig6", &["--file", "/etc/plasmalogin.conf", "--group", "Greeter", "--group", "Wallpaper", "--group", "org.kde.image", "--group", "General", "--key", "Image", "--delete"]);
+        root_cmd("rm", &["-f", &prev_wp])?;
+    } else if lumen_wp {
+        root_cmd(
+            "kwriteconfig6",
+            &["--file", PLM_CONF, "--group", "Greeter", "--group", "Wallpaper", "--group", "org.kde.image", "--group", "General", "--key", "Image", "--delete"],
+        )?;
     }
     let kg = format!("{PLM_HOME}/.config/kdeglobals");
     let greeter = root_read(&kg).unwrap_or_default();
@@ -874,16 +939,38 @@ pub fn login(ctx: &Ctx, on: bool) -> Result<()> {
         root_cmd("kwriteconfig6", &["--file", &kg, "--group", group, "--key", key, "--delete"])?;
     }
     root_cmd("kwriteconfig6", &["--file", &format!("{PLM_HOME}/.config/plasmarc"), "--group", "Theme", "--key", "name", "--delete"])?;
-    Ok(())
+    let _ = root_cmd("sh", &["-c", &format!("rm -f {PLM_HOME}/.cache/ksvg-elements {PLM_HOME}/.cache/plasma_theme_*.kcache")]);
+    root_cmd("chown", &["-R", "plasmalogin:plasmalogin", &format!("{PLM_HOME}/.config")])
 }
 
-fn plymouth(_ctx: &Ctx) -> Result<()> {
+fn parse_saved_login_wallpaper(saved: &str) -> (&str, &str) {
+    let mut plugin = None;
+    let mut image = None;
+    for line in saved.lines() {
+        if let Some(v) = line.strip_prefix("plugin=") {
+            plugin = Some(v.trim());
+        } else if let Some(v) = line.strip_prefix("image=") {
+            image = Some(v.trim());
+        }
+    }
+    match (plugin, image) {
+        (Some(p), Some(i)) => (p, i),
+        (Some(p), None) => (p, ""),
+        (None, Some(i)) => ("", i),
+        // Legacy single-line backup stored only the previous Image value.
+        (None, None) => ("", saved.trim()),
+    }
+}
+
+fn plymouth(ctx: &Ctx) -> Result<()> {
     if let Some(prev) = output("plymouth-set-default-theme", &[])
+        && safe_config_val(&prev)
         && prev != "lumen"
     {
-        let tmp = std::env::temp_dir().join("lumen-prev-plymouth");
-        write_file(&tmp, prev.as_bytes())?;
-        root_cmd("install", &["-Dm644", &tmp.to_string_lossy(), &format!("{SYS_STATE}/prev-plymouth")])?;
+        let tmp = staged(ctx, "prev-plymouth", prev.as_bytes())?;
+        let res = root_cmd("install", &["-Dm644", &tmp.to_string_lossy(), &format!("{SYS_STATE}/prev-plymouth")]);
+        let _ = std::fs::remove_file(&tmp);
+        res?;
     }
     root_cmd("plymouth-set-default-theme", &["-R", "lumen"])
 }
@@ -926,7 +1013,7 @@ fn limine(ctx: &Ctx) -> Result<()> {
     root_cmd("install", &["-m644", &ctx.out_path("system/limine/lumen.png").to_string_lossy(), &format!("{esp}/lumen.png")])
 }
 
-fn login_screen() -> Result<()> {
+fn login_screen(ctx: &Ctx) -> Result<()> {
     let kg = format!("{PLM_HOME}/.config/kdeglobals");
     for (group, key, val) in [
         ("General", "ColorScheme", "LumenDark"),
@@ -938,14 +1025,38 @@ fn login_screen() -> Result<()> {
     root_cmd("kwriteconfig6", &["--file", &format!("{PLM_HOME}/.config/plasmarc"), "--group", "Theme", "--key", "name", "lumen-dark"])?;
     if Path::new("/usr/share/wallpapers/Lumen").is_dir() {
         let prev_wp = format!("{SYS_STATE}/prev-login-wallpaper");
-        let cur = output("kreadconfig6", &["--file", "/etc/plasmalogin.conf", "--group", "Greeter", "--group", "Wallpaper", "--group", "org.kde.image", "--group", "General", "--key", "Image"]).unwrap_or_default();
-        if !root_exists(&prev_wp) && !cur.contains("/wallpapers/Lumen") {
-            let tmp = std::env::temp_dir().join("lumen-prev-login-wallpaper");
-            write_file(&tmp, cur.as_bytes())?;
-            root_cmd("install", &["-Dm644", &tmp.to_string_lossy(), &prev_wp])?;
+        let cur_plugin = root_output("kreadconfig6", &["--file", PLM_CONF, "--group", "Greeter", "--key", "WallpaperPluginId"]).unwrap_or_default();
+        let cur_image = root_output(
+            "kreadconfig6",
+            &["--file", PLM_CONF, "--group", "Greeter", "--group", "Wallpaper", "--group", "org.kde.image", "--group", "General", "--key", "Image"],
+        )
+        .unwrap_or_default();
+        if !root_exists(&prev_wp) && !cur_image.contains("/wallpapers/Lumen") {
+            let state = format!("plugin={cur_plugin}\nimage={cur_image}\n");
+            let tmp = staged(ctx, "prev-login-wallpaper", state.as_bytes())?;
+            let res = root_cmd("install", &["-Dm644", &tmp.to_string_lossy(), &prev_wp]);
+            let _ = std::fs::remove_file(&tmp);
+            res?;
         }
-        root_cmd("kwriteconfig6", &["--file", "/etc/plasmalogin.conf", "--group", "Greeter", "--key", "WallpaperPluginId", "org.kde.image"])?;
-        root_cmd("kwriteconfig6", &["--file", "/etc/plasmalogin.conf", "--group", "Greeter", "--group", "Wallpaper", "--group", "org.kde.image", "--group", "General", "--key", "Image", "file:///usr/share/wallpapers/Lumen"])?;
+        root_cmd("kwriteconfig6", &["--file", PLM_CONF, "--group", "Greeter", "--key", "WallpaperPluginId", "org.kde.image"])?;
+        root_cmd(
+            "kwriteconfig6",
+            &[
+                "--file",
+                PLM_CONF,
+                "--group",
+                "Greeter",
+                "--group",
+                "Wallpaper",
+                "--group",
+                "org.kde.image",
+                "--group",
+                "General",
+                "--key",
+                "Image",
+                "file:///usr/share/wallpapers/Lumen",
+            ],
+        )?;
     }
     let _ = root_cmd("sh", &["-c", &format!("rm -f {PLM_HOME}/.cache/ksvg-elements {PLM_HOME}/.cache/plasma_theme_*.kcache")]);
     root_cmd("chown", &["-R", "plasmalogin:plasmalogin", &format!("{PLM_HOME}/.config")])
@@ -1644,7 +1755,15 @@ pub fn uninstall(ctx: &Ctx, system: bool) -> Result<()> {
     } else if system {
         boot(ctx, false)?;
         login(ctx, false)?;
+        let fonts = Path::new(WIN_FONTS).is_dir();
         let esp = esp_path();
+        let manifest = PathBuf::from("/var/cache/lumen/build/install_manifest.txt");
+        let local = ctx.root.join("build/cmake/install_manifest.txt");
+        if let Some(m) = [manifest, local].into_iter().find(|p| p.is_file()) {
+            for f in std::fs::read_to_string(m)?.lines() {
+                root_cmd("rm", &["-f", f])?;
+            }
+        }
         root_cmd(
             "rm",
             &[
@@ -1653,6 +1772,8 @@ pub fn uninstall(ctx: &Ctx, system: bool) -> Result<()> {
                 SHELL_HOOK,
                 SHELL_DST,
                 SYS_STATE,
+                GREETER_KWIN_DROPIN,
+                "/var/cache/lumen",
                 "/etc/systemd/system/lumen-vtrgb.service",
                 "/usr/share/plymouth/themes/lumen",
                 "/usr/share/plasma/desktoptheme/lumen-dark",
@@ -1676,12 +1797,8 @@ pub fn uninstall(ctx: &Ctx, system: bool) -> Result<()> {
                 &format!("{esp}/lumen.png"),
             ],
         )?;
-        let manifest = PathBuf::from("/var/cache/lumen/build/install_manifest.txt");
-        let local = ctx.root.join("build/cmake/install_manifest.txt");
-        if let Some(m) = [manifest, local].into_iter().find(|p| p.is_file()) {
-            for f in std::fs::read_to_string(m)?.lines() {
-                root_cmd("rm", &["-f", f])?;
-            }
+        if fonts {
+            try_run("fc-cache", &["-f"]);
         }
     }
     println!("uninstalled; switch Global Theme back in System Settings if Lumen was active");

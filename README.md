@@ -28,7 +28,7 @@ Your cursor theme and wallpaper are never changed. The first apply switches the 
 
 ## Requirements
 
-Arch Linux or a derivative (CachyOS, EndeavourOS, Manjaro…) with KDE Plasma 6.8 or newer, Qt 6.9+, KDE Frameworks 6.20+,
+Arch Linux or a derivative (CachyOS, EndeavourOS, Manjaro…) with KDE Plasma 6.8 or newer, Qt 6.9+, KDE Frameworks 6.23+,
 on Wayland or X11. The native plugins are built against the installed KWin, Qt and Plasma, so they must be rebuilt after
 those update (see [Updates](#updates)).
 

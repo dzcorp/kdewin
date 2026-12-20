@@ -1,5 +1,6 @@
 use super::qml_tokens;
-use crate::ctx::Ctx;
+use crate::ctx::{Ctx, fnv1a, write_file};
+use crate::svg::scale_png;
 use crate::tokens::Tokens;
 use anyhow::{Result, bail};
 use std::collections::HashSet;
@@ -11,6 +12,22 @@ pub const QQC2_OUT: &str = "qml/org/lumen/desktop";
 pub const KIRIGAMI_STYLE_OUT: &str = "qml/org/kde/kirigami/styles/org.lumen.desktop";
 
 const TEXT: &[&str] = &["qml", "js", "json", "svg", "conf", "desktop", "xml", "txt", "css", "colors", "theme", "plymouth", "script", "ini"];
+
+fn cached_preview(ctx: &Ctx, name: &str, src: &[u8], w: u32, h: u32) -> Result<Vec<u8>> {
+    let dir = ctx.gen_dir.join("cache/previews");
+    let img = dir.join(name);
+    let stamp = dir.join(format!("{name}.hash"));
+    let hash = format!("{:016x}", fnv1a(src) ^ ((w as u64) << 32 | h as u64));
+    if img.is_file() && std::fs::read_to_string(&stamp).is_ok_and(|s| s == hash) {
+        if let Ok(bytes) = std::fs::read(&img) {
+            return Ok(bytes);
+        }
+    }
+    let bytes = scale_png(src, w, h, 0.0)?;
+    write_file(&img, &bytes)?;
+    write_file(&stamp, hash.as_bytes())?;
+    Ok(bytes)
+}
 
 pub fn generate(ctx: &Ctx) -> Result<()> {
     let tokens_qml = qml_tokens(&ctx.t);
@@ -24,10 +41,10 @@ pub fn generate(ctx: &Ctx) -> Result<()> {
             copy_tree(ctx, &lnf.join(variant), &dst, &tokens_qml)?;
             let shot = ctx.out_path(format!("share/wallpapers/Lumen/contents/images{}/2560x1440.png", if variant == "dark" { "_dark" } else { "" }));
             if let Ok(png) = std::fs::read(&shot) {
-                ctx.write(format!("{dst}/contents/previews/fullscreenpreview.jpg"), &png)?;
-            }
-            if let Ok(png) = std::fs::read(ctx.out_path("share/wallpapers/Lumen/contents/screenshot.png")) {
-                ctx.write(format!("{dst}/contents/previews/preview.png"), &png)?;
+                let full = cached_preview(ctx, &format!("fullscreen-{variant}.png"), &png, 1280, 720)?;
+                let thumb = cached_preview(ctx, &format!("preview-{variant}.png"), &png, 600, 337)?;
+                ctx.write(format!("{dst}/contents/previews/fullscreenpreview.jpg"), &full)?;
+                ctx.write(format!("{dst}/contents/previews/preview.png"), &thumb)?;
             }
         }
     }

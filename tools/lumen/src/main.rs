@@ -111,7 +111,7 @@ enum Cmd {
     RefreshShell,
     /// Extract strings and fill po/ from KDE's installed translations
     I18n {
-        /// Print one language's untranslated strings as a .po skeleton instead
+        /// Print one language's untranslated strings as `n<TAB>source` lines for po/manual/<lang>.tsv instead
         #[arg(long, value_name = "LANG")]
         todo: Option<String>,
     },

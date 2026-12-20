@@ -48,18 +48,22 @@ fn plymouth(ctx: &Ctx) -> Result<()> {
     let color = t.color("boot.spinner").hex();
     let bgrt = t.s("boot.logo") == "bgrt";
 
-    // Drop stale frames if frame count shrank.
+    // Drop stale frames if frame count shrank, keeping 1..=frames so ctx.cached() stays warm.
     let ply_dir = ctx.out_path(PLY);
     if ply_dir.is_dir() {
         for entry in std::fs::read_dir(&ply_dir)? {
             let path = entry?.path();
-            if path.file_name().and_then(|s| s.to_str()).is_some_and(|s| s.starts_with("throbber-")) {
+            if let Some(name) = path.file_name().and_then(|s| s.to_str())
+                && let Some(num) = name.strip_prefix("throbber-").and_then(|s| s.strip_suffix(".png"))
+                && !num.parse::<usize>().is_ok_and(|i| (1..=frames).contains(&i))
+            {
                 let _ = std::fs::remove_file(path);
             }
         }
     }
 
-    let px = (size * 2.0) as u32;
+    // Plymouth loads PNGs at device_scale=1 and multiplies by dst->device_scale, so render at 1× logical px.
+    let px = size.round() as u32;
     let c = size / 2.0;
     let r = c - stroke / 2.0 - 1.0;
     for f in 0..frames {
@@ -85,31 +89,34 @@ fn plymouth(ctx: &Ctx) -> Result<()> {
     let w = 300.0;
     let h = 32.0;
     let entry = format!(
-        r##"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}"><rect x="0.5" y="0.5" width="{}" height="{}" rx="4" fill="#ffffff" fill-opacity="0.08" stroke="#ffffff" stroke-opacity="0.14"/><rect x="1" y="{}" width="{}" height="2" rx="1" fill="#60cdff"/></svg>"##,
+        r##"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}"><rect x="0.5" y="0.5" width="{}" height="{}" rx="4" fill="#ffffff" fill-opacity="0.08" stroke="#ffffff" stroke-opacity="0.14"/><rect x="3" y="{}" width="{}" height="2" rx="1" fill="{color}"/></svg>"##,
         n(w - 1.0),
         n(h - 1.0),
         n(h - 2.0),
-        n(w - 2.0)
+        n(w - 6.0)
     );
     ctx.render(format!("{PLY}/entry.png"), &entry, w as u32, h as u32)?;
     ctx.render(format!("{PLY}/bullet.png"), r##"<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><circle cx="5" cy="5" r="3.5" fill="#ffffff"/></svg>"##, 10, 10)?;
     ctx.render(
         format!("{PLY}/lock.png"),
-        r##"<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20"><path d="M6 9V6.5a4 4 0 0 1 8 0V9" fill="none" stroke="#ffffff" stroke-width="1.6"/><rect x="4" y="9" width="12" height="9" rx="2" fill="#ffffff"/></svg>"##,
+        r##"<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20"><path d="M6 9V6.5a4 4 0 0 1 8 0V9" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round"/><rect x="4" y="9" width="12" height="9" rx="2" fill="#ffffff"/></svg>"##,
         20,
         20,
     )?;
     ctx.render(
         format!("{PLY}/capslock.png"),
-        r##"<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20"><path d="M10 3 3 10h4v4h6v-4h4z" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linejoin="round"/><rect x="7" y="16" width="6" height="1.6" fill="#ffffff"/></svg>"##,
+        r##"<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20"><path d="M10 3 3 10h4v4h6v-4h4z" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="7" y="16" width="6" height="1.5" rx="0.75" fill="#ffffff"/></svg>"##,
         20,
         20,
     )?;
-    if !bgrt {
+    if bgrt {
+        let _ = std::fs::remove_file(ply_dir.join("watermark.png"));
+    } else {
         ctx.render(format!("{PLY}/watermark.png"), &mark(ctx, 128.0), 128, 128)?;
     }
 
     let bg = t.color("boot.background");
+    let spinner = t.color("boot.spinner");
     let hex = |c: Rgba| format!("0x{}", &c.hex()[1..]);
     ctx.write(
         format!("{PLY}/lumen.plymouth"),
@@ -136,19 +143,21 @@ TransitionDuration=0.0
 BackgroundStartColor={bg}
 BackgroundEndColor={bg}
 ProgressBarBackgroundColor=0x3a3a3a
-ProgressBarForegroundColor=0x60cdff
+ProgressBarForegroundColor={spinner}
 DialogClearsFirmwareBackground=false
 MessageBelowAnimation=true
-UseFirmwareBackground={fw}
 
 [boot-up]
 UseEndAnimation=false
+UseFirmwareBackground={fw}
 
 [shutdown]
 UseEndAnimation=false
+UseFirmwareBackground={fw}
 
 [reboot]
 UseEndAnimation=false
+UseFirmwareBackground={fw}
 
 [updates]
 SuppressMessages=true
@@ -170,8 +179,16 @@ ProgressBarShowPercentComplete=true
 UseProgressBar=true
 Title=Upgrading firmware
 SubTitle=Don't turn off your computer
+
+[system-reset]
+SuppressMessages=true
+ProgressBarShowPercentComplete=true
+UseProgressBar=true
+Title=Resetting system
+SubTitle=Don't turn off your computer
 "#,
             bg = hex(bg),
+            spinner = hex(spinner),
             fw = if bgrt { "true" } else { "false" },
         ),
     )
@@ -198,7 +215,7 @@ fn mark(ctx: &Ctx, s: f64) -> String {
 fn limine(ctx: &Ctx) -> Result<()> {
     let t = &ctx.t;
     if let Some(bytes) = super::wallpaper::source_png(ctx, Mode::Dark) {
-        let key = crate::ctx::fnv1a(&bytes) ^ ((2560u64 << 32) | 1440u64) ^ 0x45_44_49_4d;
+        let key = crate::ctx::fnv1a(&bytes) ^ ((2560u64 << 32) | 1440u64) ^ 0x45_44_49_4e;
         ctx.cached("system/limine/lumen.png", key, || crate::svg::scale_png(&bytes, 2560, 1440, 0.45))?;
     } else {
         let bloom = super::wallpaper::bloom(ctx, Mode::Dark);
@@ -208,6 +225,7 @@ fn limine(ctx: &Ctx) -> Result<()> {
     let ansi = t.sv("terminal.dark.ansi");
     let pal = |r: std::ops::Range<usize>| ansi[r].iter().map(|c| c.trim_start_matches('#').to_lowercase()).collect::<Vec<_>>().join(";");
     let fg = t.color("terminal.dark.foreground").hex();
+    let style = t.s("boot.limine_wallpaper_style");
     ctx.write(
         "system/limine/theme.conf",
         format!(
@@ -216,7 +234,7 @@ fn limine(ctx: &Ctx) -> Result<()> {
              interface_branding: Lumen\n\
              interface_help_hidden: yes\n\
              wallpaper: boot():/lumen.png\n\
-             wallpaper_style: stretched\n\
+             wallpaper_style: {style}\n\
              backdrop: 000000\n\
              term_palette: {}\n\
              term_palette_bright: {}\n\

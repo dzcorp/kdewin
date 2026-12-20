@@ -61,7 +61,7 @@ kcm: native
 	QT_PLUGIN_PATH=$(CURDIR)/$(CMAKE_DIR)/bin kcmshell6 kcm_lumen
 
 check-settings: native
-	dbus-run-session -- $(CMAKE_DIR)/bin/settingscheck $(CURDIR)/$(CMAKE_DIR)/bin/plasma/kcms/systemsettings/kcm_lumen.so
+	LC_ALL=C.UTF-8 QT_QPA_PLATFORM=offscreen dbus-run-session -- $(CMAKE_DIR)/bin/settingscheck $(CURDIR)/$(CMAKE_DIR)/bin/plasma/kcms/systemsettings/kcm_lumen.so
 
 check-tray: configure
 	cmake --build $(CMAKE_DIR) --target traycheck --parallel $(JOBS)

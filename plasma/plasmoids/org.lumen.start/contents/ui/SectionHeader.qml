@@ -13,8 +13,8 @@ RowLayout {
     signal triggered()
 
     Layout.fillWidth: true
-    Layout.leftMargin: menu.pad + 32
-    Layout.rightMargin: menu.pad + 20
+    Layout.leftMargin: menu.pad + (LayoutMirroring.enabled ? 20 : 32)
+    Layout.rightMargin: menu.pad + (LayoutMirroring.enabled ? 32 : 20)
     Layout.preferredHeight: 32
     spacing: 8
 

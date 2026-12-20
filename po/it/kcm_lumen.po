@@ -753,7 +753,7 @@ msgstr "Sfondo"
 msgid "Fonts"
 msgstr "Caratteri"
 
-#: plasma/look-and-feel/common/contents/splash/Splash.qml:47
+#: plasma/look-and-feel/common/contents/splash/Splash.qml:71
 msgid "Welcome"
 msgstr "Benvenuto"
 

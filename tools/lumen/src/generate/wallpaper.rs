@@ -1,29 +1,57 @@
 use crate::color::{Rgba, accent_shades};
 use crate::ctx::{Ctx, fnv1a};
-use crate::svg::{n, scale_png};
+use crate::svg::{decode_png, n, png_dimensions, scale_pixmap};
 use crate::tokens::Mode;
 use anyhow::Result;
 use std::fmt::Write;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 const SIZES: [(u32, u32); 2] = [(3840, 2160), (2560, 1440)];
+const SCALE_SALT: u64 = 0x5632_0000_0000_0000;
 
 pub fn source_png(ctx: &Ctx, m: Mode) -> Option<Vec<u8>> {
     let name = if m == Mode::Dark { "wallpapers/lumen-dark.png" } else { "wallpapers/lumen-light.png" };
     std::fs::read(ctx.src(name)).ok()
 }
 
+struct SharedPng {
+    bytes: Vec<u8>,
+    hash: u64,
+    dims: Option<(u32, u32)>,
+    decoded: OnceLock<Result<resvg::tiny_skia::Pixmap, String>>,
+}
+
+impl SharedPng {
+    fn new(bytes: Vec<u8>) -> Arc<Self> {
+        let hash = fnv1a(&bytes);
+        let dims = png_dimensions(&bytes);
+        Arc::new(Self { bytes, hash, dims, decoded: OnceLock::new() })
+    }
+
+    fn render(&self, w: u32, h: u32) -> Result<Vec<u8>> {
+        if self.dims == Some((w, h)) {
+            return Ok(self.bytes.clone());
+        }
+        let pm = self
+            .decoded
+            .get_or_init(|| decode_png(&self.bytes).map_err(|e| e.to_string()))
+            .as_ref()
+            .map_err(|e| anyhow::anyhow!("{e}"))?;
+        scale_pixmap(pm, w, h, 0.0)
+    }
+}
+
 /// Lumen wallpaper: renders curated 3D bloom PNG assets when present, or falls back to procedural SVG.
 pub fn generate(ctx: &Ctx) -> Result<()> {
     let dir = "share/wallpapers/Lumen";
     enum Source {
-        Png(Arc<Vec<u8>>),
+        Png(Arc<SharedPng>),
         Svg(String),
     }
     let mut jobs: Vec<(String, Source, u32, u32)> = Vec::new();
     for m in Mode::ALL {
         let sub = if m == Mode::Dark { "images_dark" } else { "images" };
-        let png = source_png(ctx, m).map(Arc::new);
+        let png = source_png(ctx, m).map(SharedPng::new);
         let svg = if png.is_none() { Some(bloom(ctx, m)) } else { None };
         let make_src = || match (&png, &svg) {
             (Some(p), _) => Source::Png(Arc::clone(p)),
@@ -42,9 +70,9 @@ pub fn generate(ctx: &Ctx) -> Result<()> {
             .iter()
             .map(|(rel, src, w, h)| {
                 scope.spawn(move || match src {
-                    Source::Png(bytes) => {
-                        let key = fnv1a(bytes) ^ ((*w as u64) << 32 | *h as u64);
-                        ctx.cached(rel, key, || scale_png(bytes, *w, *h, 0.0))
+                    Source::Png(shared) => {
+                        let key = shared.hash ^ SCALE_SALT ^ ((*w as u64) << 32 | *h as u64);
+                        ctx.cached(rel, key, || shared.render(*w, *h))
                     }
                     Source::Svg(svg) => ctx.render(rel, svg, *w, *h),
                 })
@@ -52,11 +80,14 @@ pub fn generate(ctx: &Ctx) -> Result<()> {
             .collect();
         handles.into_iter().try_for_each(|j| j.join().expect("wallpaper thread"))
     })?;
+    let sh = accent_shades(&ctx.t, ctx.t.color("accent.default"));
     ctx.write(
         format!("{dir}/metadata.json"),
         format!(
-            "{{\n    \"KPackageStructure\": \"Plasma/Wallpaper\",\n    \"KPlugin\": {{\n        \"Authors\": [{{ \"Name\": \"{}\" }}],\n        \"Id\": \"Lumen\",\n        \"License\": \"CC-BY-SA-4.0\",\n        \"Name\": \"Lumen\"\n    }}\n}}\n",
-            ctx.t.s("meta.author")
+            "{{\n    \"KPackageStructure\": \"Wallpaper/Images\",\n    \"KPlugin\": {{\n        \"Authors\": [{{ \"Name\": \"{}\" }}],\n        \"Id\": \"Lumen\",\n        \"License\": \"CC-BY-SA-4.0\",\n        \"Name\": \"Lumen\"\n    }},\n    \"X-KDE-PlasmaImageWallpaper-AccentColor\": {{\n        \"Light\": \"{}\",\n        \"Dark\": \"{}\"\n    }}\n}}\n",
+            ctx.t.s("meta.author"),
+            sh.fill(false).hex(),
+            sh.fill(true).hex(),
         ),
     )
 }

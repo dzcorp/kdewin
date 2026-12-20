@@ -753,7 +753,7 @@ msgstr "Bakgrundsbild"
 msgid "Fonts"
 msgstr "Teckensnitt"
 
-#: plasma/look-and-feel/common/contents/splash/Splash.qml:47
+#: plasma/look-and-feel/common/contents/splash/Splash.qml:71
 msgid "Welcome"
 msgstr "Välkommen"
 

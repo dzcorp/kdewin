@@ -493,21 +493,64 @@ pub fn rasterize(svg: &str, w: u32, h: u32) -> anyhow::Result<Vec<u8>> {
     Ok(pm.encode_png()?)
 }
 
-/// Scale a PNG image to `w`×`h` using bicubic filtering, optionally overlaying black at `dim` opacity (0..1).
-pub fn scale_png(png: &[u8], w: u32, h: u32, dim: f32) -> anyhow::Result<Vec<u8>> {
-    let src = tiny_skia::Pixmap::decode_png(png)?;
-    let mut dst = tiny_skia::Pixmap::new(w, h).ok_or_else(|| anyhow::anyhow!("bad size {w}x{h}"))?;
-    let paint = tiny_skia::PixmapPaint { quality: tiny_skia::FilterQuality::Bicubic, ..Default::default() };
-    let tf = tiny_skia::Transform::from_scale(w as f32 / src.width() as f32, h as f32 / src.height() as f32);
-    dst.draw_pixmap(0, 0, src.as_ref(), &paint, tf, None);
+/// Read PNG IHDR dimensions without full decompression.
+pub fn png_dimensions(png: &[u8]) -> Option<(u32, u32)> {
+    if png.len() < 24 || &png[0..8] != b"\x89PNG\r\n\x1a\n" || &png[12..16] != b"IHDR" {
+        return None;
+    }
+    let w = u32::from_be_bytes(png[16..20].try_into().ok()?);
+    let h = u32::from_be_bytes(png[20..24].try_into().ok()?);
+    Some((w, h))
+}
+
+pub fn decode_png(png: &[u8]) -> anyhow::Result<tiny_skia::Pixmap> {
+    Ok(tiny_skia::Pixmap::decode_png(png)?)
+}
+
+/// Scale an already-decoded pixmap to `w`×`h` (using stepped 2× halving when shrinking >2× to avoid
+/// aliasing, and bicubic for the final pass), optionally overlaying black at `dim` opacity with SourceAtop.
+pub fn scale_pixmap(src: &tiny_skia::Pixmap, w: u32, h: u32, dim: f32) -> anyhow::Result<Vec<u8>> {
+    let mut dst = if src.width() == w && src.height() == h {
+        src.clone()
+    } else {
+        let mut cur: Option<tiny_skia::Pixmap> = None;
+        let (mut cw, mut ch) = (src.width(), src.height());
+        let step_paint = tiny_skia::PixmapPaint { quality: tiny_skia::FilterQuality::Bilinear, ..Default::default() };
+        while cw > w.saturating_mul(2) || ch > h.saturating_mul(2) {
+            let nw = if cw > w.saturating_mul(2) { (cw / 2).max(w) } else { cw };
+            let nh = if ch > h.saturating_mul(2) { (ch / 2).max(h) } else { ch };
+            let mut next = tiny_skia::Pixmap::new(nw, nh).ok_or_else(|| anyhow::anyhow!("bad size {nw}x{nh}"))?;
+            let tf = tiny_skia::Transform::from_scale(nw as f32 / cw as f32, nh as f32 / ch as f32);
+            let sref = cur.as_ref().unwrap_or(src).as_ref();
+            next.draw_pixmap(0, 0, sref, &step_paint, tf, None);
+            cur = Some(next);
+            cw = nw;
+            ch = nh;
+        }
+        let mut out = tiny_skia::Pixmap::new(w, h).ok_or_else(|| anyhow::anyhow!("bad size {w}x{h}"))?;
+        let paint = tiny_skia::PixmapPaint { quality: tiny_skia::FilterQuality::Bicubic, ..Default::default() };
+        let tf = tiny_skia::Transform::from_scale(w as f32 / cw as f32, h as f32 / ch as f32);
+        let sref = cur.as_ref().unwrap_or(src).as_ref();
+        out.draw_pixmap(0, 0, sref, &paint, tf, None);
+        out
+    };
     if dim > 0.0 {
-        let mut fill = tiny_skia::Paint::default();
+        let mut fill = tiny_skia::Paint { blend_mode: tiny_skia::BlendMode::SourceAtop, ..Default::default() };
         fill.set_color_rgba8(0, 0, 0, (dim.clamp(0.0, 1.0) * 255.0).round() as u8);
         if let Some(rect) = tiny_skia::Rect::from_xywh(0.0, 0.0, w as f32, h as f32) {
             dst.fill_rect(rect, &fill, tiny_skia::Transform::identity(), None);
         }
     }
     Ok(dst.encode_png()?)
+}
+
+/// Scale a PNG image to `w`×`h`, copying bytes verbatim on a 1:1 non-dimmed match.
+pub fn scale_png(png: &[u8], w: u32, h: u32, dim: f32) -> anyhow::Result<Vec<u8>> {
+    if !(dim > 0.0) && png_dimensions(png) == Some((w, h)) {
+        return Ok(png.to_vec());
+    }
+    let src = decode_png(png)?;
+    scale_pixmap(&src, w, h, dim)
 }
 
 pub fn base64(data: &[u8]) -> String {

@@ -6,9 +6,11 @@
 #include <QAbstractScrollArea>
 #include <QCoreApplication>
 #include <QDialog>
-#include <QGuiApplication>
+#include <QDockWidget>
 #include <QEvent>
+#include <QGuiApplication>
 #include <QMainWindow>
+#include <QMdiSubWindow>
 #include <QPaintEvent>
 #include <QPainter>
 #include <QWidget>
@@ -65,21 +67,32 @@ void WindowMaterial::registerWidget(QWidget *w)
     }
     w->setAttribute(Qt::WA_TranslucentBackground);
     w->installEventFilter(this);
-    m_windows.insert(w);
+    const QMetaObject::Connection conn = connect(w, &QObject::destroyed, this, [this, w] {
+        m_windows.remove(w);
+    });
+    m_windows.insert(w, conn);
     if (w->isVisible()) {
         clearWindowFills(w);
         updateBlur(w);
+        w->update();
     }
-    connect(w, &QObject::destroyed, this, [this, w] {
-        m_windows.remove(w);
-    });
 }
 
 void WindowMaterial::unregisterWidget(QWidget *w)
 {
-    if (m_windows.remove(w)) {
-        w->removeEventFilter(this);
+    auto it = m_windows.find(w);
+    if (it == m_windows.end()) {
+        return;
     }
+    disconnect(it.value());
+    m_windows.erase(it);
+    w->removeEventFilter(this);
+    if (QWindow *win = w->windowHandle()) {
+        KWindowEffects::enableBlurBehind(win, false);
+    }
+    w->setAttribute(Qt::WA_TranslucentBackground, false);
+    w->setAttribute(Qt::WA_NoSystemBackground, false);
+    w->update();
 }
 
 void WindowMaterial::updateBlur(QWidget *w)
@@ -90,16 +103,39 @@ void WindowMaterial::updateBlur(QWidget *w)
 }
 
 // Containers that repaint the window color over the material (stacked pages, scroll area viewports).
+// Walk manually so separate child windows (QDialog, QMenu, floating docks) are never touched.
 void WindowMaterial::clearWindowFills(QWidget *w)
 {
     const QColor window = w->palette().color(QPalette::Window);
-    const auto children = w->findChildren<QWidget *>();
-    for (QWidget *c : children) {
-        if (c->autoFillBackground() && c->backgroundRole() == QPalette::Window && c->palette().color(QPalette::Window) == window) {
+    QList<QWidget *> stack;
+    for (QObject *child : w->children()) {
+        if (auto *cw = qobject_cast<QWidget *>(child)) {
+            stack.append(cw);
+        }
+    }
+    while (!stack.isEmpty()) {
+        QWidget *c = stack.takeLast();
+        if (c->isWindow()) {
+            continue;
+        }
+        const bool keepOwnFill = c->testAttribute(Qt::WA_StyledBackground)
+            || qobject_cast<QMdiSubWindow *>(c)
+            || qobject_cast<QDockWidget *>(c);
+        if (!keepOwnFill && c->autoFillBackground() && c->backgroundRole() == QPalette::Window
+            && c->palette().color(QPalette::Window) == window) {
             c->setAutoFillBackground(false);
         }
-        if (auto *area = qobject_cast<QAbstractScrollArea *>(c); area && area->viewport()->backgroundRole() == QPalette::Window) {
-            area->viewport()->setAutoFillBackground(false);
+        if (auto *area = qobject_cast<QAbstractScrollArea *>(c)) {
+            QWidget *vp = area->viewport();
+            if (vp && !vp->testAttribute(Qt::WA_StyledBackground) && vp->backgroundRole() == QPalette::Window
+                && vp->palette().color(QPalette::Window) == window) {
+                vp->setAutoFillBackground(false);
+            }
+        }
+        for (QObject *child : c->children()) {
+            if (auto *cw = qobject_cast<QWidget *>(child)) {
+                stack.append(cw);
+            }
         }
     }
 }
@@ -107,6 +143,15 @@ void WindowMaterial::clearWindowFills(QWidget *w)
 bool WindowMaterial::eventFilter(QObject *o, QEvent *e)
 {
     auto *w = static_cast<QWidget *>(o);
+    if (e->type() == QEvent::ParentChange) {
+        if (!w->isWindow()) {
+            unregisterWidget(w);
+        }
+        return false;
+    }
+    if (!w->isWindow()) {
+        return false;
+    }
     switch (e->type()) {
     case QEvent::Paint: {
         // Like Windows 11: Mica only while active; inactive windows and missing materials get a solid background.

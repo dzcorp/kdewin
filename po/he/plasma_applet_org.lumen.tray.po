@@ -87,19 +87,19 @@ msgctxt "battery percentage"
 msgid "%1%"
 msgstr "%1%"
 
-#: plasma/tray/qml/QsMedia.qml:74
+#: plasma/tray/qml/QsMedia.qml:76
 msgid "Previous"
 msgstr ""
 
-#: plasma/tray/qml/QsMedia.qml:81
+#: plasma/tray/qml/QsMedia.qml:85
 msgid "Pause"
 msgstr "השהיה"
 
-#: plasma/tray/qml/QsMedia.qml:81
+#: plasma/tray/qml/QsMedia.qml:85
 msgid "Play"
 msgstr "נגינה"
 
-#: plasma/tray/qml/QsMedia.qml:88
+#: plasma/tray/qml/QsMedia.qml:94
 msgid "Next"
 msgstr ""
 
