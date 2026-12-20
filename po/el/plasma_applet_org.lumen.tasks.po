@@ -42,7 +42,7 @@ msgstr "Αγνόηση πρόσφατων αρχείων"
 
 #: plasma/tasks/backend.cpp:581
 msgid "Activate Previous Task Manager Entry"
-msgstr ""
+msgstr "Ενεργοποίηση προηγούμενης εγγραφής του διαχειριστή εργασιών"
 
 #: plasma/tasks/backend.cpp:588
 msgid "Activate Next Task Manager Entry"
@@ -50,11 +50,11 @@ msgstr ""
 
 #: plasma/tasks/backend.cpp:595
 msgid "Move Active Task Manager Entry Backward"
-msgstr ""
+msgstr "Μετακίνηση της ενεργής εγγραφής του διαχειριστή εργασιών προς τα πίσω"
 
 #: plasma/tasks/backend.cpp:603
 msgid "Move Active Task Manager Entry Forward"
-msgstr ""
+msgstr "Μετακίνηση της ενεργής εγγραφής του διαχειριστή εργασιών προς τα εμπρός"
 
 #: plasma/tasks/backend.cpp:612
 msgid "Activate Task Manager Entry %1"
@@ -80,117 +80,117 @@ msgctxt "@info:tooltip %1 is the window title"
 msgid "Unmute %1"
 msgstr "Αποσίγαση %1"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:49
+#: plasma/tasks/qml/ConfigAppearance.qml:51
 msgctxt "@label for several checkboxes"
 msgid "General:"
 msgstr "Γενικά:"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:50
+#: plasma/tasks/qml/ConfigAppearance.qml:52
 msgctxt "@option:check section General"
 msgid "Show small window previews when hovering over tasks"
 msgstr "Εμφάνιση μικρών προεπισκοπήσεων παραθύρων όταν περνάτε το ποντίκι πάνω από εργασίες"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:55
+#: plasma/tasks/qml/ConfigAppearance.qml:58
 msgctxt "@option:check section General"
 msgid "Hide other windows when hovering over previews"
 msgstr "Απόκρυψη άλλων παραθύρων όταν περνάτε με το ποντίκι πάνω από προεπισκοπήσεις"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:55
+#: plasma/tasks/qml/ConfigAppearance.qml:58
 msgctxt "@option:check section General"
 msgid "Hide other windows when hovering over tooltips"
-msgstr ""
+msgstr "Απόκρυψη άλλων παραθύρων όταν περνάτε με το ποντίκι πάνω από προεπισκοπήσεις"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:60
+#: plasma/tasks/qml/ConfigAppearance.qml:64
 msgctxt "@option:check section General"
 msgid "Show an indicator when a task is playing audio"
-msgstr ""
+msgstr "Ένδειξη όταν μια εργασία αναπαράγει ήχο"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:70
+#: plasma/tasks/qml/ConfigAppearance.qml:75
 msgctxt "@option:check section General"
 msgid "Mute task when clicking indicator"
-msgstr ""
+msgstr "Σίγαση της εργασίας με κλικ στην ένδειξη"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:78
+#: plasma/tasks/qml/ConfigAppearance.qml:84
 msgctxt "@option:check section General"
 msgid "Show media and volume controls in tooltip"
-msgstr ""
+msgstr "Εμφάνιση χειριστηρίων πολυμέσων και έντασης στην προεπισκόπηση"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:86
+#: plasma/tasks/qml/ConfigAppearance.qml:93
 msgctxt "@option:check section General"
 msgid "Fill free space on panel"
 msgstr "Γέμισμα ελεύθερου χώρου στον πίνακα"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:98
+#: plasma/tasks/qml/ConfigAppearance.qml:105
 msgctxt "@label:listbox"
 msgid "Maximum task width:"
 msgstr "Μέγιστο πλάτος εργασίας:"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:101
+#: plasma/tasks/qml/ConfigAppearance.qml:108
 msgctxt "@item:inlistbox how wide a task item should be"
 msgid "Narrow"
 msgstr "Στενή"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:102
+#: plasma/tasks/qml/ConfigAppearance.qml:109
 msgctxt "@item:inlistbox how wide a task item should be"
 msgid "Medium"
 msgstr "Μεσαία"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:103
+#: plasma/tasks/qml/ConfigAppearance.qml:110
 msgctxt "@item:inlistbox how wide a task item should be"
 msgid "Wide"
 msgstr "Ευρεία"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:114
+#: plasma/tasks/qml/ConfigAppearance.qml:122
 msgctxt "@label for radio button group, completes sentence: … when panel is low on space etc."
 msgid "Use multi-column view:"
 msgstr "Χρήση προβολής πολλών στηλών:"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:115
+#: plasma/tasks/qml/ConfigAppearance.qml:123
 msgctxt "@label for radio button group, completes sentence: … when panel is low on space etc."
 msgid "Use multi-row view:"
 msgstr "Χρήση προβολής πολλών γραμμών:"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:121
+#: plasma/tasks/qml/ConfigAppearance.qml:129
 msgctxt "@option:radio Never use multi-column view for Task Manager"
 msgid "Never"
 msgstr "Ποτέ"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:131
+#: plasma/tasks/qml/ConfigAppearance.qml:140
 msgctxt "@option:radio completes sentence: Use multi-column/row view"
 msgid "When panel is low on space and thick enough"
 msgstr "Όταν ο πίνακας έχει λίγο χώρο και είναι αρκετά παχύς"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:141
+#: plasma/tasks/qml/ConfigAppearance.qml:151
 msgctxt "@option:radio completes sentence: Use multi-column/row view"
 msgid "Always when panel is thick enough"
 msgstr "Πάντα όταν ο πίνακας είναι αρκετά παχύς"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:148
+#: plasma/tasks/qml/ConfigAppearance.qml:158
 msgctxt "@label:spinbox maximum number of columns for tasks"
 msgid "Maximum columns:"
 msgstr "Μέγιστες στήλες:"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:149
+#: plasma/tasks/qml/ConfigAppearance.qml:159
 msgctxt "@label:spinbox maximum number of rows for tasks"
 msgid "Maximum rows:"
 msgstr "Μέγιστες γραμμές:"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:159
+#: plasma/tasks/qml/ConfigAppearance.qml:169
 msgctxt "@label:listbox"
 msgid "Spacing between icons:"
 msgstr "Απόσταση μεταξύ εικονιδίων:"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:163
+#: plasma/tasks/qml/ConfigAppearance.qml:173
 msgctxt "@item:inlistbox Icon spacing"
 msgid "Small"
 msgstr "Μικρό"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:167
+#: plasma/tasks/qml/ConfigAppearance.qml:177
 msgctxt "@item:inlistbox Icon spacing"
 msgid "Normal"
 msgstr "Κανονικό"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:171
+#: plasma/tasks/qml/ConfigAppearance.qml:181
 msgctxt "@item:inlistbox Icon spacing"
 msgid "Large"
 msgstr "Μεγάλο"
@@ -198,7 +198,7 @@ msgstr "Μεγάλο"
 #: plasma/tasks/qml/ConfigBehavior.qml:50
 msgctxt "@info"
 msgid "If you're using this setting to work around an application that demands attention too often, first look for a setting in the app to disable that behavior. If you don't find one, consider reporting this as a bug to the app's developer."
-msgstr ""
+msgstr "Αν χρησιμοποιείτε αυτή τη ρύθμιση για μια εφαρμογή που ζητά την προσοχή σας πολύ συχνά, αναζητήστε πρώτα μια ρύθμιση στην ίδια την εφαρμογή που απενεργοποιεί αυτή τη συμπεριφορά. Αν δεν υπάρχει, σκεφτείτε να το αναφέρετε ως σφάλμα στον προγραμματιστή της."
 
 #: plasma/tasks/qml/ConfigBehavior.qml:66
 msgctxt "@label:listbox how to group tasks"
@@ -288,7 +288,7 @@ msgstr "Κατά δραστηριότητα"
 #: plasma/tasks/qml/ConfigBehavior.qml:154
 msgctxt "@item:inlistbox sort tasks in grouped task"
 msgid "By horizontal window position"
-msgstr ""
+msgstr "Κατά την οριζόντια θέση του παραθύρου"
 
 #: plasma/tasks/qml/ConfigBehavior.qml:165
 msgctxt "@option:check configure task sorting"
@@ -358,7 +358,7 @@ msgstr "Δεν κάνει τίποτα"
 #: plasma/tasks/qml/ConfigBehavior.qml:212
 msgctxt "@item:inlistbox Part of a sentence: 'Scrolling behavior cycles through all tasks'"
 msgid "Cycles through all tasks"
-msgstr ""
+msgstr "Εναλλάσσεται μεταξύ των εργασιών"
 
 #: plasma/tasks/qml/ConfigBehavior.qml:213
 msgctxt "@item:inlistbox Part of a sentence: 'Scrolling behavior cycles through the hovered task's windows'"
@@ -383,17 +383,17 @@ msgstr "Εμφάνιση μόνο εργασιών:"
 #: plasma/tasks/qml/ConfigBehavior.qml:233
 msgctxt "@option:check completes sentence: show only tasks"
 msgid "From the current desktop"
-msgstr ""
+msgstr "Από τρέχουσα επιφάνεια εργασίας"
 
 #: plasma/tasks/qml/ConfigBehavior.qml:238
 msgctxt "@option:check completes sentence: show only tasks"
 msgid "From the current activity"
-msgstr ""
+msgstr "Από τρέχουσα δραστηριότητα"
 
 #: plasma/tasks/qml/ConfigBehavior.qml:243
 msgctxt "@option:check completes sentence: show only tasks"
 msgid "From the current screen"
-msgstr ""
+msgstr "Από τρέχουσα οθόνη"
 
 #: plasma/tasks/qml/ConfigBehavior.qml:248
 msgctxt "@option:check completes sentence: show only tasks"
@@ -440,17 +440,17 @@ msgstr "Στην κορυφή"
 #: plasma/tasks/qml/ContextMenu.qml:100
 msgctxt "@title:group for section of menu items"
 msgid "Places"
-msgstr ""
+msgstr "Τοποθεσίες"
 
 #: plasma/tasks/qml/ContextMenu.qml:106
 msgctxt "@title:group for section of menu items"
 msgid "Recent Files"
-msgstr ""
+msgstr "Πρόσφατα αρχεία"
 
 #: plasma/tasks/qml/ContextMenu.qml:116
 msgctxt "@title:group for section of menu items"
 msgid "Actions"
-msgstr ""
+msgstr "Ενέργειες"
 
 #: plasma/tasks/qml/ContextMenu.qml:163
 msgctxt "Play previous track"
@@ -495,52 +495,52 @@ msgstr "Σίγαση"
 #: plasma/tasks/qml/ContextMenu.qml:277
 msgctxt "action:inmenu"
 msgid "Open New Window"
-msgstr ""
+msgstr "Άνοιγμα νέου παραθύρου"
 
 #: plasma/tasks/qml/ContextMenu.qml:293
 msgctxt "action:inmenu"
 msgid "Move to &Desktop"
-msgstr "Μετακίνηση στην επι&φάνεια εργασίας"
+msgstr "Μετακίνηση στην &επιφάνεια εργασίας"
 
 #: plasma/tasks/qml/ContextMenu.qml:323
 msgctxt "action:inmenu"
 msgid "Move &To Current Desktop"
-msgstr "Μετακίνηση στην τρέ&χουσα επιφάνεια εργασίας"
+msgstr "Μετακίνηση &στην τρέχουσα επιφάνεια εργασίας"
 
 #: plasma/tasks/qml/ContextMenu.qml:345
 msgctxt "action:inmenu"
 msgid "&All Desktops"
-msgstr ""
+msgstr "Όλες οι επιφάνειες ε&ργασίας"
 
 #: plasma/tasks/qml/ContextMenu.qml:373
 msgctxt "action:inmenu"
 msgid "&New Desktop"
-msgstr ""
+msgstr "&Νέα επιφάνεια εργασίας"
 
 #: plasma/tasks/qml/ContextMenu.qml:393
 msgctxt "action:inmenu"
 msgid "Show in &Activities"
-msgstr "Εμφάνιση στις &δραστηριότητες"
+msgstr "Εμφάνιση σε &δραστηριότητες"
 
 #: plasma/tasks/qml/ContextMenu.qml:417
 msgctxt "action:inmenu"
 msgid "Add To Current Activity"
-msgstr ""
+msgstr "Προσθήκη στην τρέχουσα δραστηριότητα"
 
 #: plasma/tasks/qml/ContextMenu.qml:427
 msgctxt "action:inmenu"
 msgid "All Activities"
-msgstr ""
+msgstr "Όλες οι δραστηριότητες"
 
 #: plasma/tasks/qml/ContextMenu.qml:483
 msgctxt "action:inmenu"
 msgid "Move to %1"
-msgstr "Μετακίνη&ση σε %1"
+msgstr "Μετακίνηση στο %1"
 
 #: plasma/tasks/qml/ContextMenu.qml:509 plasma/tasks/qml/ContextMenu.qml:525
 msgctxt "action:inmenu"
 msgid "&Pin to Task Manager"
-msgstr ""
+msgstr "&Καρφίτσωμα στον διαχειριστή εργασιών"
 
 #: plasma/tasks/qml/ContextMenu.qml:577
 msgctxt "action:inmenu"
@@ -550,42 +550,42 @@ msgstr "Σε όλες τις δραστηριότητες"
 #: plasma/tasks/qml/ContextMenu.qml:583
 msgctxt "action:inmenu"
 msgid "On The Current Activity"
-msgstr ""
+msgstr "Στην τρέχουσα δραστηριότητα"
 
 #: plasma/tasks/qml/ContextMenu.qml:607
 msgctxt "action:inmenu"
 msgid "Unpin from Task Manager"
-msgstr ""
+msgstr "Ξεκαρφίτσωμα από τον διαχειριστή εργασιών"
 
 #: plasma/tasks/qml/ContextMenu.qml:622
 msgctxt "item:inmenu opens submenu"
 msgid "More"
-msgstr ""
+msgstr "Περισσότερα"
 
 #: plasma/tasks/qml/ContextMenu.qml:631
 msgctxt "action:inmenu"
 msgid "&Move"
-msgstr ""
+msgstr "&Μετακίνηση"
 
 #: plasma/tasks/qml/ContextMenu.qml:640
 msgctxt "action:inmenu"
 msgid "Re&size"
-msgstr ""
+msgstr "&Αλλαγή μεγέθους"
 
 #: plasma/tasks/qml/ContextMenu.qml:654
 msgctxt "action:inmenu"
 msgid "Ma&ximize"
-msgstr ""
+msgstr "Με&γιστοποίηση"
 
 #: plasma/tasks/qml/ContextMenu.qml:668
 msgctxt "action:inmenu"
 msgid "Mi&nimize"
-msgstr ""
+msgstr "&Ελαχιστοποίηση"
 
 #: plasma/tasks/qml/ContextMenu.qml:678
 msgctxt "action:inmenu"
 msgid "Keep &Above Others"
-msgstr "Διατήρηση &πάνω από τα άλλα"
+msgstr "Διατήρηση &πάνω από άλλα"
 
 #: plasma/tasks/qml/ContextMenu.qml:688
 msgctxt "action:inmenu"
@@ -595,22 +595,22 @@ msgstr "Διατήρηση &κάτω από τα άλλα"
 #: plasma/tasks/qml/ContextMenu.qml:700
 msgctxt "action:inmenu"
 msgid "&Fullscreen"
-msgstr ""
+msgstr "&Πλήρης οθόνη"
 
 #: plasma/tasks/qml/ContextMenu.qml:712
 msgctxt "@action:inmenu"
 msgid "&No Titlebar and Frame"
-msgstr ""
+msgstr "&Χωρίς γραμμή τίτλου και πλαίσιο"
 
 #: plasma/tasks/qml/ContextMenu.qml:725
 msgctxt "@action:inmenu"
 msgid "&Hide from Screencast"
-msgstr ""
+msgstr "&Απόκρυψη από την καταγραφή οθόνης"
 
 #: plasma/tasks/qml/ContextMenu.qml:741
 msgctxt "@option:check inmenu"
 msgid "Allow this program to be grouped"
-msgstr ""
+msgstr "Να επιτρέπεται η ομαδοποίηση του προγράμματος"
 
 #: plasma/tasks/qml/ContextMenu.qml:787
 msgctxt "@action:inmenu"
@@ -620,7 +620,7 @@ msgstr ""
 #: plasma/tasks/qml/ContextMenu.qml:787
 msgctxt "@action:inmenu"
 msgid "&Close All"
-msgstr ""
+msgstr "&Κλείσιμο όλων"
 
 #: plasma/tasks/qml/Task.qml:162
 msgctxt "@info:usagetip %1 application name"
@@ -652,12 +652,12 @@ msgstr "Άνοιγμα κειμενικής λίστας παραθύρων γι
 #: plasma/tasks/qml/Task.qml:188
 msgctxt "@info:usagetip %1 task name"
 msgid "Activate %1"
-msgstr ""
+msgstr "Ενεργοποίηση %1"
 
 #: plasma/tasks/qml/TaskBadgeOverlay.qml:101
 msgctxt "'k' is a suffix for 'thousand'; keep to one character or else the badge could overflow!"
 msgid "9k+"
-msgstr ""
+msgstr "9k+"
 
 #: plasma/tasks/qml/TaskBadgeOverlay.qml:104
 msgctxt "'k' is a suffix for 'thousand'; keep to one character or else the badge could overflow!"
@@ -722,9 +722,9 @@ msgstr "Διαθέσιμο σε %1"
 #: plasma/tasks/qml/config.qml:13
 msgctxt "@title:group for configuration dialog page"
 msgid "Appearance"
-msgstr ""
+msgstr "Εμφάνιση"
 
 #: plasma/tasks/qml/config.qml:18
 msgctxt "@title:group for configuration dialog page"
 msgid "Behavior"
-msgstr ""
+msgstr "Συμπεριφορά"

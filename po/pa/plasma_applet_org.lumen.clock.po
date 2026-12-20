@@ -199,7 +199,7 @@ msgid "Flyout:"
 msgstr ""
 
 #: plasma/plasmoids/org.lumen.clock/contents/ui/ConfigGeneral.qml:115
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:118
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:155
 msgid "Show calendar"
 msgstr ""
 
@@ -256,55 +256,55 @@ msgstr ""
 msgid "Choose Time Zone"
 msgstr "ਸਮਾਂ ਖੇਤਰ ਨੂੰ ਚੁਣੋ"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:110
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:147
 msgid "Keep open"
 msgstr ""
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:118
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:155
 msgid "Hide calendar"
 msgstr ""
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:193
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:230
 msgid "Events"
 msgstr "ਈਵੈਂਟ"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:201
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:238
 msgid "Add event"
 msgstr ""
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:210
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:247
 msgid "No events for this day"
 msgstr "ਅੱਜ ਦੇ ਦਿਨ ਲਈ ਕੋਈ ਸਮਾਗਮ ਨਹੀਂ"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:210
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:247
 msgid "No events for today"
 msgstr "ਅੱਜ ਲਈ ਕੋਈ ਸਮਾਗਮ ਨਹੀਂ ਹੈ"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:241
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:278
 msgid "Time zones"
 msgstr ""
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:349
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:386
 msgid "Show months"
 msgstr ""
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:349
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:386
 msgid "Show years"
 msgstr ""
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:366
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:403
 msgid "Today"
 msgstr ""
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:371
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:408
 msgid "Next"
 msgstr ""
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:371
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:408
 msgid "Previous"
 msgstr ""
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:639
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:676
 msgid "All day"
 msgstr ""
 
@@ -340,63 +340,63 @@ msgstr "ਜਵਾਬ ਦਿਓ"
 msgid "Type a reply…"
 msgstr "…ਜਵਾਬ ਲਿਖੋ"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:36
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:30
 msgid "Notifications"
 msgstr ""
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:52
-#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:401
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:46
+#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:403
 msgid "Do not disturb"
 msgstr "ਤੰਗ ਨਾ ਕਰੋ"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:64
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:58
 msgid "Clear all"
 msgstr ""
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:76
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:70
 msgid "Do not disturb is on"
 msgstr ""
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:76
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:70
 msgid "No new notifications"
 msgstr ""
 
 #: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:87
 msgctxt "offset from current time in hours and minutes"
 msgid " • %1:%2 later"
-msgstr ""
+msgstr " • %1:%2 ਬਾਅਦ"
 
 #: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:88
 msgctxt "offset from current time in hours and minutes"
 msgid " • %1:%2 earlier"
-msgstr ""
+msgstr " • %1:%2 ਪਹਿਲਾਂ"
 
 #: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:90
 msgctxt "offset from current time"
 msgid " • %1 hour later"
 msgid_plural " • %1 hours later"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] " • %1 ਘੰਟਾ ਬਾਅਦ"
+msgstr[1] " • %1 ਘੰਟੇ ਬਾਅਦ"
 
 #: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:91
 msgctxt "offset from current time"
 msgid " • %1 hour earlier"
 msgid_plural " • %1 hours earlier"
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] " • %1 ਘੰਟਾ ਪਹਿਲਾਂ"
+msgstr[1] " • %1 ਘੰਟੇ ਪਹਿਲਾਂ"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:397
+#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:399
 msgid "Copy to Clipboard"
 msgstr "ਕਲਿੱਪਬੋਰਡ ਵਿੱਚ ਕਾਪੀ ਕਰੋ"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:408
+#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:410
 msgid "Clear all notifications"
 msgstr ""
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:414
+#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:416
 msgid "Adjust date and time…"
 msgstr ""
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:419
+#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:421
 msgid "Notification settings…"
 msgstr ""

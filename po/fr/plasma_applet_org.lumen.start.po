@@ -177,44 +177,44 @@ msgstr "Liste"
 msgid "Next to Power:"
 msgstr "À côté de l’alimentation :"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:117
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:122
 msgid "Change account settings"
 msgstr "Modifier les paramètres du compte"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:122
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:171
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:127
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:188
 msgid "Lock"
 msgstr "Verrouiller"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:128
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:133
 msgid "Switch user"
 msgstr "Changer d'utilisateur"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:134
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:139
 msgid "Sign out"
 msgstr "Se déconnecter"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:162
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:179
 msgid "Power"
 msgstr "Alimentation"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:177
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:194
 msgid "Sleep"
 msgstr "Mettre en veille"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:183
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:200
 msgid "Hibernate"
 msgstr "Mettre en veille prolongée"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:189
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:206
 msgid "Shut down"
 msgstr "Arrêter"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:195
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:212
 msgid "Restart"
 msgstr "Redémarrer"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:205
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:222
 msgid "Restart to UEFI Firmware Setup"
 msgstr "Redémarrer dans la configuration du micrologiciel UEFI"
 

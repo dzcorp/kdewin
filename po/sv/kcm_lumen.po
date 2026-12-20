@@ -753,6 +753,10 @@ msgstr "Bakgrundsbild"
 msgid "Fonts"
 msgstr "Teckensnitt"
 
+#: plasma/look-and-feel/common/contents/splash/Splash.qml:47
+msgid "Welcome"
+msgstr "Välkommen"
+
 #: tools/lumen/src/welcome.rs:50
 msgid "Lumen is installed"
 msgstr "Lumen är installerat"

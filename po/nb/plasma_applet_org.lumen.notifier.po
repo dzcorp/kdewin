@@ -118,7 +118,7 @@ msgstr "Egenskaper"
 
 #: plasma/notifier/globalshortcuts.cpp:24
 msgid "Toggle do not disturb"
-msgstr "Slå av/på «Ikke forstyrr»"
+msgstr "Slå på/av «Ikke forstyrr»"
 
 #: plasma/notifier/globalshortcuts.cpp:33
 msgctxt "@action"

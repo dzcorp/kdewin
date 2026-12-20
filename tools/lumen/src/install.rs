@@ -438,6 +438,9 @@ pub fn install_system(ctx: &Ctx, no_boot: bool) -> Result<()> {
     ];
     for (src, dst) in share_dirs {
         if ctx.out_path(src).is_dir() {
+            if src == "system/plymouth/themes" {
+                root_cmd("rm", &["-rf", "/usr/share/plymouth/themes/lumen"])?;
+            }
             root_cmd("cp", &["-rT", &out(src), dst])?;
         }
     }
@@ -847,6 +850,21 @@ pub fn login(ctx: &Ctx, on: bool) -> Result<()> {
         return login_screen();
     }
     root_cmd("rm", &["-f", GREETER_KWIN_DROPIN])?;
+    let prev_wp = format!("{SYS_STATE}/prev-login-wallpaper");
+    if root_exists(&prev_wp) {
+        let prev = root_read(&prev_wp).unwrap_or_default();
+        let prev = prev.trim();
+        if prev.is_empty() {
+            let _ = root_cmd("kwriteconfig6", &["--file", "/etc/plasmalogin.conf", "--group", "Greeter", "--group", "Wallpaper", "--group", "org.kde.image", "--group", "General", "--key", "Image", "--delete"]);
+        } else {
+            let _ = root_cmd("kwriteconfig6", &["--file", "/etc/plasmalogin.conf", "--group", "Greeter", "--group", "Wallpaper", "--group", "org.kde.image", "--group", "General", "--key", "Image", prev]);
+        }
+        let _ = root_cmd("rm", &["-f", &prev_wp]);
+    } else if output("kreadconfig6", &["--file", "/etc/plasmalogin.conf", "--group", "Greeter", "--group", "Wallpaper", "--group", "org.kde.image", "--group", "General", "--key", "Image"])
+        .is_some_and(|v| v.contains("/wallpapers/Lumen"))
+    {
+        let _ = root_cmd("kwriteconfig6", &["--file", "/etc/plasmalogin.conf", "--group", "Greeter", "--group", "Wallpaper", "--group", "org.kde.image", "--group", "General", "--key", "Image", "--delete"]);
+    }
     let kg = format!("{PLM_HOME}/.config/kdeglobals");
     let greeter = root_read(&kg).unwrap_or_default();
     if !greeter.lines().any(|l| l.starts_with("LookAndFeelPackage=org.lumen.")) {
@@ -918,6 +936,18 @@ fn login_screen() -> Result<()> {
         root_cmd("kwriteconfig6", &["--file", &kg, "--group", group, "--key", key, val])?;
     }
     root_cmd("kwriteconfig6", &["--file", &format!("{PLM_HOME}/.config/plasmarc"), "--group", "Theme", "--key", "name", "lumen-dark"])?;
+    if Path::new("/usr/share/wallpapers/Lumen").is_dir() {
+        let prev_wp = format!("{SYS_STATE}/prev-login-wallpaper");
+        let cur = output("kreadconfig6", &["--file", "/etc/plasmalogin.conf", "--group", "Greeter", "--group", "Wallpaper", "--group", "org.kde.image", "--group", "General", "--key", "Image"]).unwrap_or_default();
+        if !root_exists(&prev_wp) && !cur.contains("/wallpapers/Lumen") {
+            let tmp = std::env::temp_dir().join("lumen-prev-login-wallpaper");
+            write_file(&tmp, cur.as_bytes())?;
+            root_cmd("install", &["-Dm644", &tmp.to_string_lossy(), &prev_wp])?;
+        }
+        root_cmd("kwriteconfig6", &["--file", "/etc/plasmalogin.conf", "--group", "Greeter", "--key", "WallpaperPluginId", "org.kde.image"])?;
+        root_cmd("kwriteconfig6", &["--file", "/etc/plasmalogin.conf", "--group", "Greeter", "--group", "Wallpaper", "--group", "org.kde.image", "--group", "General", "--key", "Image", "file:///usr/share/wallpapers/Lumen"])?;
+    }
+    let _ = root_cmd("sh", &["-c", &format!("rm -f {PLM_HOME}/.cache/ksvg-elements {PLM_HOME}/.cache/plasma_theme_*.kcache")]);
     root_cmd("chown", &["-R", "plasmalogin:plasmalogin", &format!("{PLM_HOME}/.config")])
 }
 

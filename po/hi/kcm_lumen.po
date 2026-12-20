@@ -753,6 +753,10 @@ msgstr "वॉलपेपर"
 msgid "Fonts"
 msgstr "फ़ॉन्ट"
 
+#: plasma/look-and-feel/common/contents/splash/Splash.qml:47
+msgid "Welcome"
+msgstr "स्वागत है"
+
 #: tools/lumen/src/welcome.rs:50
 msgid "Lumen is installed"
 msgstr "Lumen स्थापित हो गया है"

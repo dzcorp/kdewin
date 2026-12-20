@@ -493,6 +493,23 @@ pub fn rasterize(svg: &str, w: u32, h: u32) -> anyhow::Result<Vec<u8>> {
     Ok(pm.encode_png()?)
 }
 
+/// Scale a PNG image to `w`×`h` using bicubic filtering, optionally overlaying black at `dim` opacity (0..1).
+pub fn scale_png(png: &[u8], w: u32, h: u32, dim: f32) -> anyhow::Result<Vec<u8>> {
+    let src = tiny_skia::Pixmap::decode_png(png)?;
+    let mut dst = tiny_skia::Pixmap::new(w, h).ok_or_else(|| anyhow::anyhow!("bad size {w}x{h}"))?;
+    let paint = tiny_skia::PixmapPaint { quality: tiny_skia::FilterQuality::Bicubic, ..Default::default() };
+    let tf = tiny_skia::Transform::from_scale(w as f32 / src.width() as f32, h as f32 / src.height() as f32);
+    dst.draw_pixmap(0, 0, src.as_ref(), &paint, tf, None);
+    if dim > 0.0 {
+        let mut fill = tiny_skia::Paint::default();
+        fill.set_color_rgba8(0, 0, 0, (dim.clamp(0.0, 1.0) * 255.0).round() as u8);
+        if let Some(rect) = tiny_skia::Rect::from_xywh(0.0, 0.0, w as f32, h as f32) {
+            dst.fill_rect(rect, &fill, tiny_skia::Transform::identity(), None);
+        }
+    }
+    Ok(dst.encode_png()?)
+}
+
 pub fn base64(data: &[u8]) -> String {
     const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = String::with_capacity(data.len().div_ceil(3) * 4);

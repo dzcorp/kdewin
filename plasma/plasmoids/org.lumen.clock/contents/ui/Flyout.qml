@@ -31,7 +31,44 @@ ColumnLayout {
     Keys.onEscapePressed: root.expanded = false
 
     // Windows: the Notification Center is its own panel above the calendar, 12 px apart, reaching up to the screen
-    // top while it lists anything. Both close once neither has focus (see root.hideOnWindowDeactivate).
+    // top while it lists anything. Both windows share one deactivation check so switching focus between them
+    // (Wayland wl_keyboard leave then enter) stays open while clicking any other window closes both.
+    Timer {
+        id: closeCheck
+        interval: 50
+        onTriggered: {
+            if (!root.expanded || Plasmoid.configuration.pin || root.compactPressed) {
+                return;
+            }
+            if (!centerPanel.active && !(centerPanel.popup?.active ?? false)) {
+                root.expanded = false;
+            }
+        }
+    }
+
+    Connections {
+        target: centerPanel.popup
+        function onActiveChanged() {
+            if (!root.expanded) {
+                return;
+            }
+            if (centerPanel.popup.active) {
+                closeCheck.stop();
+            } else {
+                closeCheck.restart();
+            }
+        }
+    }
+
+    Connections {
+        target: Qt.application
+        function onStateChanged() {
+            if (root.expanded && Qt.application.state !== Qt.ApplicationActive) {
+                closeCheck.restart();
+            }
+        }
+    }
+
     PlasmaCore.Dialog {
         id: centerPanel
 
@@ -42,21 +79,21 @@ ColumnLayout {
         readonly property int full: popup ? Math.max(0, popup.y - 12 - top) : 0
         readonly property int frame: margins.top + margins.bottom
 
-        type: PlasmaCore.Dialog.Notification
-        // Notification windows already stay above normal windows. WindowStaysOnTopHint turns this into a Dock.
-        flags: Qt.WindowDoesNotAcceptFocus
+        type: PlasmaCore.Dialog.AppletPopup
+        transientParent: popup
         location: PlasmaCore.Types.Floating
         hideOnWindowDeactivate: false
         visible: root.expanded && (popup?.visible ?? false) && full > frame
         x: popup ? popup.x + popup.width - width : 0
         y: popup ? popup.y - 12 - height : 0
         onActiveChanged: {
-            if (!active) {
-                Qt.callLater(() => {
-                    if (!centerPanel.active && !(centerPanel.popup?.active ?? false) && !Plasmoid.configuration.pin) {
-                        root.expanded = false;
-                    }
-                });
+            if (!root.expanded) {
+                return;
+            }
+            if (active) {
+                closeCheck.stop();
+            } else {
+                closeCheck.restart();
             }
         }
 
@@ -710,8 +747,11 @@ ColumnLayout {
         target: root
         function onExpandedChanged() {
             if (root.expanded) {
+                closeCheck.stop();
                 month.resetToToday();
                 panel.positionViewAtBeginning();
+            } else {
+                closeCheck.stop();
             }
         }
     }

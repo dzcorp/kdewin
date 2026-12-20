@@ -1,5 +1,7 @@
 import QtCore
 import QtQuick
+import QtQuick.Shapes
+import org.kde.ki18n
 
 // KSplash: plasmashell advances `stage` 1..6; fade out once the desktop is ready.
 Rectangle {
@@ -9,6 +11,10 @@ Rectangle {
     property int stage
 
     LumenTokens { id: lt; reference: root.color }
+    KLocalizedQmlContext {
+        id: l10n
+        translationDomain: "kcm_lumen"
+    }
 
     onStageChanged: {
         if (stage === 2) {
@@ -29,7 +35,7 @@ Rectangle {
             source: StandardPaths.locate(StandardPaths.GenericDataLocation, "wallpapers/Lumen/contents/images_dark/3840x2160.png")
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
-            opacity: 0.35
+            opacity: 0.42
         }
 
         Column {
@@ -38,20 +44,36 @@ Rectangle {
 
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: qsTr("Welcome")
+                text: l10n.i18n("Welcome")
                 color: "#ffffff"
                 font.family: lt.fontUiDisplay
                 font.pixelSize: lt.typeTitle[0]
                 font.weight: Font.DemiBold
             }
 
-            // Boot dots: same motion as the Plymouth throbber (see boot.rs spin_path).
-            Item {
+            // Win11 Fluent ProgressRing: same motion as the Plymouth boot ring (see boot.rs).
+            Shape {
                 id: ring
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: 40
-                height: 40
+                width: lt.bootSpinSize
+                height: lt.bootSpinSize
+                preferredRendererType: Shape.CurveRenderer
                 property real t: 0
+
+                function ease(u) {
+                    let s = u
+                    for (let i = 0; i < 6; ++i) {
+                        const x = ((1.6 * s - 1.8) * s + 1.2) * s
+                        const dx = (4.8 * s - 3.6) * s + 1.2
+                        s = Math.max(0, Math.min(1, s - (x - u) / dx))
+                    }
+                    return (3 - 2 * s) * s * s
+                }
+
+                readonly property real headAngle: t < 0.5
+                    ? lt.bootSpinMinSweep + (lt.bootSpinMaxSweep - lt.bootSpinMinSweep) * ease(t * 2)
+                    : lt.bootSpinMaxSweep + (360 + lt.bootSpinMinSweep - lt.bootSpinMaxSweep) * ease((t - 0.5) * 2)
+                readonly property real tailAngle: t < 0.5 ? 0 : 360 * ease((t - 0.5) * 2)
 
                 NumberAnimation on t {
                     from: 0
@@ -61,25 +83,18 @@ Rectangle {
                     running: content.opacity > 0
                 }
 
-                Repeater {
-                    model: lt.bootSpinDots
-                    Rectangle {
-                        required property int index
-                        readonly property real u: (ring.t - index * lt.bootSpinLag) / lt.bootSpinLife
-                        readonly property real angle: {
-                            const p = lt.bootSpinPath
-                            const x = Math.max(0, Math.min(1, u)) * (p.length - 1)
-                            const i = Math.min(Math.floor(x), p.length - 2)
-                            return (180 - index * lt.bootSpinTrail + p[i] + (p[i + 1] - p[i]) * (x - i)) * Math.PI / 180
-                        }
-                        readonly property real orbit: ring.width * 0.42
-                        visible: u >= 0 && u <= 1
-                        width: orbit * 0.304
-                        height: width
-                        radius: width / 2
-                        color: "#ffffff"
-                        x: ring.width / 2 + orbit * Math.sin(angle) - width / 2
-                        y: ring.height / 2 - orbit * Math.cos(angle) - height / 2
+                ShapePath {
+                    fillColor: "transparent"
+                    strokeColor: lt.accentFill
+                    strokeWidth: lt.bootSpinStroke
+                    capStyle: ShapePath.RoundCap
+                    PathAngleArc {
+                        centerX: ring.width / 2
+                        centerY: ring.height / 2
+                        radiusX: (ring.width - lt.bootSpinStroke) / 2 - 1
+                        radiusY: (ring.height - lt.bootSpinStroke) / 2 - 1
+                        startAngle: -90 + 360 * ring.t + ring.tailAngle
+                        sweepAngle: ring.headAngle - ring.tailAngle
                     }
                 }
             }

@@ -10,6 +10,7 @@
 */
 
 #include "lumenmaterials.h"
+#include "lumenshaders.h"
 #include "lumentokens.h"
 
 #include "core/rendertarget.h"
@@ -48,11 +49,6 @@
 #include <cstdlib>
 
 Q_LOGGING_CATEGORY(LUMEN_MATERIALS, "kwin_effect_lumen_materials", QtWarningMsg)
-
-static void ensureResources()
-{
-    Q_INIT_RESOURCE(lumen_materials);
-}
 
 namespace KWin
 {
@@ -136,14 +132,13 @@ static QVector3D currentTone(const MicaCache &cache)
 
 static std::unique_ptr<GLShader> loadShader(const char *vert, const char *frag)
 {
-    return ShaderManager::instance()->generateShaderFromFile(ShaderTrait::MapTexture,
-                                                             QStringLiteral(":/effects/lumen_materials/shaders/") + QLatin1String(vert),
-                                                             QStringLiteral(":/effects/lumen_materials/shaders/") + QLatin1String(frag));
+    return ShaderManager::instance()->generateCustomShader(ShaderTrait::MapTexture,
+                                                           LumenShaders::source(vert),
+                                                           LumenShaders::source(frag));
 }
 
 LumenMaterialsEffect::LumenMaterialsEffect()
 {
-    ensureResources();
     m_toneTimer.setSingleShot(true);
     connect(&m_toneTimer, &QTimer::timeout, this, [this] {
         repaintMaterials();
@@ -403,6 +398,20 @@ void LumenMaterialsEffect::updateBlurRegion(EffectWindow *w)
     }
 }
 
+void LumenMaterialsEffect::updateBlurBounds(EffectWindow *w)
+{
+    auto it = m_windows.find(w);
+    if (it == m_windows.end()) {
+        return;
+    }
+    if (it->second.popup) {
+        it->second.keyOpaque = !isGecko(w);
+    }
+    if (it->second.blurItem) {
+        it->second.blurItem->setEffectBoundingRect(blurRegion(w).boundingRect());
+    }
+}
+
 void LumenMaterialsEffect::slotWindowAdded(EffectWindow *w)
 {
     if (SurfaceInterface *surf = w->surface()) {
@@ -427,6 +436,20 @@ void LumenMaterialsEffect::slotWindowAdded(EffectWindow *w)
     connect(w, &EffectWindow::windowDecorationChanged, this, [this, w]() {
         setupDecorationConnections(w);
         updateBlurRegion(w);
+    });
+    connect(w, &EffectWindow::windowFrameGeometryChanged, this, [this](EffectWindow *win) {
+        updateBlurBounds(win);
+    });
+    connect(w, &EffectWindow::windowExpandedGeometryChanged, this, [this](EffectWindow *win) {
+        updateBlurBounds(win);
+    });
+    connect(w, &EffectWindow::windowHiddenChanged, this, [this](EffectWindow *win) {
+        if (auto it = m_windows.find(win); it != m_windows.end()) {
+            for (auto &[view, chain] : it->second.render) {
+                chain.rect = Rect();
+            }
+            updateBlurBounds(win);
+        }
     });
     updateBlurRegion(w);
 }
@@ -618,7 +641,7 @@ bool LumenMaterialsEffect::shouldBlur(const EffectWindow *w, int mask, const Win
     if (w->isDesktop()) {
         return false;
     }
-    const bool scaled = !qFuzzyCompare(data.xScale(), 1.0) && !qFuzzyCompare(data.yScale(), 1.0);
+    const bool scaled = !qFuzzyCompare(data.xScale(), 1.0) || !qFuzzyCompare(data.yScale(), 1.0);
     const bool translated = data.xTranslation() || data.yTranslation();
     if ((scaled || translated || (mask & PAINT_WINDOW_TRANSFORMED)) && !w->data(WindowForceBlurRole).toBool()) {
         return false;
@@ -654,7 +677,8 @@ bool LumenMaterialsEffect::ensureChain(BlurChain &chain, const QSize &size, GLen
     chain.textures.clear();
     glClearColor(0, 0, 0, 0);
     for (size_t i = 0; i <= iterations; ++i) {
-        auto texture = GLTexture::allocate(format, size / (1 << i));
+        const QSize levelSize(std::max(1, size.width() >> i), std::max(1, size.height() >> i));
+        auto texture = GLTexture::allocate(format, levelSize);
         if (!texture) {
             qCWarning(LUMEN_MATERIALS) << "Failed to allocate an offscreen texture";
             return false;
@@ -1022,11 +1046,21 @@ QString LumenMaterialsEffect::debug(const QString &parameter) const
 bool LumenMaterialsEffect::blur(const RenderTarget &renderTarget, const RenderViewport &viewport, EffectWindow *w, int mask, const Region &deviceRegion, WindowPaintData &data)
 {
     auto it = m_windows.find(w);
-    if (it == m_windows.end() || !shouldBlur(w, mask, data)) {
+    if (it == m_windows.end() || w->isDesktop()) {
         return false;
     }
     MaterialWindowData &blurInfo = it->second;
     MicaCache *wallpaper = wallpaperFor(w);
+    const bool useMica = materialFor(w, blurInfo) == Material::Mica && wallpaper != nullptr;
+    // Mica samples the cached wallpaper rather than the live render target, so it stays valid during
+    // window transforms (e.g. sheet animations, Overview) as long as the screen itself isn't transformed.
+    if (useMica) {
+        if (mask & PAINT_SCREEN_TRANSFORMED) {
+            return false;
+        }
+    } else if (!shouldBlur(w, mask, data)) {
+        return false;
+    }
 
     RegionF blurShape = blurRegion(w);
     if (data.xScale() != 1 || data.yScale() != 1) {
@@ -1076,37 +1110,35 @@ bool LumenMaterialsEffect::blur(const RenderTarget &renderTarget, const RenderVi
     GLVertexBuffer *vbo = GLVertexBuffer::streamingBuffer();
 
     // Mica: sample the cached wallpaper blur at screen-aligned coordinates, no per-window passes.
-    if (materialFor(w, blurInfo) == Material::Mica) {
-        if (wallpaper) {
-            MicaCache &cache = *wallpaper;
-            const QSize cacheSize = cache.rect.size();
-            vbo->reset();
-            vbo->setAttribLayout(std::span(GLVertexBuffer::GLVertex2DLayout), sizeof(GLVertex2D));
-            auto result = vbo->map<GLVertex2D>(6 + vertexCount);
-            if (!result) {
-                return false;
-            }
-            auto map = *result;
-            size_t i = 0;
-            pushQuad(map, i, RectF(0, 0, cacheSize.width(), cacheSize.height()), RectF(0, 0, 1, 1));
-            const qreal s = viewport.scale();
-            for (const RectF &rect : effectiveShape) {
-                const RectF global((rect.left() + scaledBackgroundRect.x()) / s, (rect.top() + scaledBackgroundRect.y()) / s, rect.width() / s, rect.height() / s);
-                const RectF uv((global.left() - cache.rect.x()) / cacheSize.width(), (global.top() - cache.rect.y()) / cacheSize.height(),
-                               global.width() / cacheSize.width(), global.height() / cacheSize.height());
-                pushQuad(map, i, rect, uv);
-            }
-            vbo->unmap();
-            vbo->bindArrays();
-            if (cache.needsBlur) {
-                kawase(cache.chain, cacheSize, m_micaOffset, vbo);
-                GLFramebuffer::popFramebuffer();
-                cache.needsBlur = false;
-            }
-            drawOnscreen(viewport, w, data, cache.chain.textures[1].get(), scaledBackgroundRect, m_micaColorMatrix, m_micaOffset, toned(m_micaRecipe, wallpaper), modulation, vertexCount);
-            vbo->unbindArrays();
+    if (useMica) {
+        MicaCache &cache = *wallpaper;
+        const QSize cacheSize = cache.rect.size();
+        vbo->reset();
+        vbo->setAttribLayout(std::span(GLVertexBuffer::GLVertex2DLayout), sizeof(GLVertex2D));
+        auto result = vbo->map<GLVertex2D>(6 + vertexCount);
+        if (!result) {
             return false;
         }
+        auto map = *result;
+        size_t i = 0;
+        pushQuad(map, i, RectF(0, 0, cacheSize.width(), cacheSize.height()), RectF(0, 0, 1, 1));
+        const qreal s = viewport.scale();
+        for (const RectF &rect : effectiveShape) {
+            const RectF global((rect.left() + scaledBackgroundRect.x()) / s, (rect.top() + scaledBackgroundRect.y()) / s, rect.width() / s, rect.height() / s);
+            const RectF uv((global.left() - cache.rect.x()) / cacheSize.width(), (global.top() - cache.rect.y()) / cacheSize.height(),
+                           global.width() / cacheSize.width(), global.height() / cacheSize.height());
+            pushQuad(map, i, rect, uv);
+        }
+        vbo->unmap();
+        vbo->bindArrays();
+        if (cache.needsBlur) {
+            kawase(cache.chain, cacheSize, m_micaOffset, vbo);
+            GLFramebuffer::popFramebuffer();
+            cache.needsBlur = false;
+        }
+        drawOnscreen(viewport, w, data, cache.chain.textures[1].get(), scaledBackgroundRect, m_micaColorMatrix, m_micaOffset, toned(m_micaRecipe, wallpaper), modulation, vertexCount);
+        vbo->unbindArrays();
+        return false;
     }
 
     BlurChain &renderInfo = blurInfo.render[m_currentView];
@@ -1114,11 +1146,19 @@ bool LumenMaterialsEffect::blur(const RenderTarget &renderTarget, const RenderVi
     if (renderTarget.texture()) {
         textureFormat = renderTarget.texture()->internalFormat();
     }
-    if (!ensureChain(renderInfo, backgroundRect.size(), textureFormat, m_iterationCount)) {
+    bool reallocated = false;
+    if (!ensureChain(renderInfo, backgroundRect.size(), textureFormat, m_iterationCount, &reallocated)) {
         return false;
     }
 
-    const Region dirtyRegion = viewport.mapFromDeviceCoordinatesContained(deviceRegion) & backgroundRect;
+    const Region screenBounds(viewport.renderRect().rounded());
+    Region dirtyRegion;
+    if (reallocated || renderInfo.rect != backgroundRect || deviceRegion == Region::infinite()) {
+        renderInfo.rect = backgroundRect;
+        dirtyRegion = Region(backgroundRect) & screenBounds;
+    } else {
+        dirtyRegion = viewport.mapFromDeviceCoordinatesAligned(deviceRegion) & backgroundRect & screenBounds;
+    }
     for (const Rect &dirtyRect : dirtyRegion.rects()) {
         renderInfo.framebuffers[0]->blitFromRenderTarget(renderTarget, viewport, dirtyRect, dirtyRect.translated(-backgroundRect.topLeft()));
     }

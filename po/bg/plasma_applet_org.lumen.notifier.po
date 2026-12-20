@@ -123,7 +123,7 @@ msgstr "Превключване на не безпокойте"
 #: plasma/notifier/globalshortcuts.cpp:33
 msgctxt "@action"
 msgid "Clear Notification History"
-msgstr "!Изчистване на историята със известия"
+msgstr "Изчистване на историята със известия"
 
 #: plasma/notifier/globalshortcuts.cpp:52
 msgctxt "OSD popup, keep short"

@@ -80,117 +80,117 @@ msgctxt "@info:tooltip %1 is the window title"
 msgid "Unmute %1"
 msgstr "Activa el so de %1"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:49
+#: plasma/tasks/qml/ConfigAppearance.qml:51
 msgctxt "@label for several checkboxes"
 msgid "General:"
 msgstr "General:"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:50
+#: plasma/tasks/qml/ConfigAppearance.qml:52
 msgctxt "@option:check section General"
 msgid "Show small window previews when hovering over tasks"
 msgstr "Mostra vistes prèvies xicotetes de les finestres en passar per damunt de les tasques"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:55
+#: plasma/tasks/qml/ConfigAppearance.qml:58
 msgctxt "@option:check section General"
 msgid "Hide other windows when hovering over previews"
 msgstr "Oculta les altres finestres en passar per damunt de les vistes prèvies"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:55
+#: plasma/tasks/qml/ConfigAppearance.qml:58
 msgctxt "@option:check section General"
 msgid "Hide other windows when hovering over tooltips"
 msgstr "Oculta les altres finestres en passar per damunt dels consells d'eina"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:60
+#: plasma/tasks/qml/ConfigAppearance.qml:64
 msgctxt "@option:check section General"
 msgid "Show an indicator when a task is playing audio"
 msgstr "Mostra un indicador quan una tasca està reproduint àudio"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:70
+#: plasma/tasks/qml/ConfigAppearance.qml:75
 msgctxt "@option:check section General"
 msgid "Mute task when clicking indicator"
 msgstr "Silencia la tasca quan es clique damunt de l'indicador"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:78
+#: plasma/tasks/qml/ConfigAppearance.qml:84
 msgctxt "@option:check section General"
 msgid "Show media and volume controls in tooltip"
 msgstr "Mostra els controls multimèdia i del volum en el consell d'eina"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:86
+#: plasma/tasks/qml/ConfigAppearance.qml:93
 msgctxt "@option:check section General"
 msgid "Fill free space on panel"
 msgstr "Òmpliga l'espai lliure en el quadro"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:98
+#: plasma/tasks/qml/ConfigAppearance.qml:105
 msgctxt "@label:listbox"
 msgid "Maximum task width:"
 msgstr "Amplària màxima de les tasques:"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:101
+#: plasma/tasks/qml/ConfigAppearance.qml:108
 msgctxt "@item:inlistbox how wide a task item should be"
 msgid "Narrow"
 msgstr "Estreta"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:102
+#: plasma/tasks/qml/ConfigAppearance.qml:109
 msgctxt "@item:inlistbox how wide a task item should be"
 msgid "Medium"
 msgstr "Mitjana"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:103
+#: plasma/tasks/qml/ConfigAppearance.qml:110
 msgctxt "@item:inlistbox how wide a task item should be"
 msgid "Wide"
 msgstr "Ampla"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:114
+#: plasma/tasks/qml/ConfigAppearance.qml:122
 msgctxt "@label for radio button group, completes sentence: … when panel is low on space etc."
 msgid "Use multi-column view:"
 msgstr "Utilitza una vista multicolumna:"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:115
+#: plasma/tasks/qml/ConfigAppearance.qml:123
 msgctxt "@label for radio button group, completes sentence: … when panel is low on space etc."
 msgid "Use multi-row view:"
 msgstr "Utilitza una vista multifila:"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:121
+#: plasma/tasks/qml/ConfigAppearance.qml:129
 msgctxt "@option:radio Never use multi-column view for Task Manager"
 msgid "Never"
 msgstr "Mai"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:131
+#: plasma/tasks/qml/ConfigAppearance.qml:140
 msgctxt "@option:radio completes sentence: Use multi-column/row view"
 msgid "When panel is low on space and thick enough"
 msgstr "Quan el quadro té poc espai i és prou ample"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:141
+#: plasma/tasks/qml/ConfigAppearance.qml:151
 msgctxt "@option:radio completes sentence: Use multi-column/row view"
 msgid "Always when panel is thick enough"
 msgstr "Sempre quan el quadro siga prou ample"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:148
+#: plasma/tasks/qml/ConfigAppearance.qml:158
 msgctxt "@label:spinbox maximum number of columns for tasks"
 msgid "Maximum columns:"
 msgstr "Màxim de columnes:"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:149
+#: plasma/tasks/qml/ConfigAppearance.qml:159
 msgctxt "@label:spinbox maximum number of rows for tasks"
 msgid "Maximum rows:"
 msgstr "Màxim de files:"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:159
+#: plasma/tasks/qml/ConfigAppearance.qml:169
 msgctxt "@label:listbox"
 msgid "Spacing between icons:"
 msgstr "Espaiat entre les icones:"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:163
+#: plasma/tasks/qml/ConfigAppearance.qml:173
 msgctxt "@item:inlistbox Icon spacing"
 msgid "Small"
 msgstr "Xicotet"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:167
+#: plasma/tasks/qml/ConfigAppearance.qml:177
 msgctxt "@item:inlistbox Icon spacing"
 msgid "Normal"
 msgstr "Normal"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:171
+#: plasma/tasks/qml/ConfigAppearance.qml:181
 msgctxt "@item:inlistbox Icon spacing"
 msgid "Large"
 msgstr "Gran"
@@ -363,12 +363,12 @@ msgstr "Circula entre totes les tasques"
 #: plasma/tasks/qml/ConfigBehavior.qml:213
 msgctxt "@item:inlistbox Part of a sentence: 'Scrolling behavior cycles through the hovered task's windows'"
 msgid "Cycles through the hovered task’s windows"
-msgstr "Circula entre les finestres de la tasca sobre la que està el ratolí"
+msgstr "Circula entre les finestres de la tasca sobre la qual està el ratolí"
 
 #: plasma/tasks/qml/ConfigBehavior.qml:214
 msgctxt "@item:inlistbox Part of a sentence: 'Scrolling behavior adjusts the hovered task’s volume'"
 msgid "Adjusts the hovered task’s volume"
-msgstr "Ajusta el volum de la tasca sobre la que està el ratolí"
+msgstr "Ajusta el volum de la tasca sobre la qual està el ratolí"
 
 #: plasma/tasks/qml/ConfigBehavior.qml:222
 msgctxt "@option:check mouse wheel task cycling"

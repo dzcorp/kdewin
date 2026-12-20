@@ -82,117 +82,117 @@ msgctxt "@info:tooltip %1 is the window title"
 msgid "Unmute %1"
 msgstr "Vrati zvuk za %1"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:49
+#: plasma/tasks/qml/ConfigAppearance.qml:51
 msgctxt "@label for several checkboxes"
 msgid "General:"
 msgstr "Opšte:"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:50
+#: plasma/tasks/qml/ConfigAppearance.qml:52
 msgctxt "@option:check section General"
 msgid "Show small window previews when hovering over tasks"
 msgstr "Prikaži male preglede prozora pri lebdenju nad zadacima"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:55
+#: plasma/tasks/qml/ConfigAppearance.qml:58
 msgctxt "@option:check section General"
 msgid "Hide other windows when hovering over previews"
 msgstr "Sakrij ostale prozore pri lebdenju nad pregledima"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:55
+#: plasma/tasks/qml/ConfigAppearance.qml:58
 msgctxt "@option:check section General"
 msgid "Hide other windows when hovering over tooltips"
 msgstr "Sakrij ostale prozore pri lebdenju nad oblačićima"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:60
+#: plasma/tasks/qml/ConfigAppearance.qml:64
 msgctxt "@option:check section General"
 msgid "Show an indicator when a task is playing audio"
 msgstr "Prikaži pokazatelj kad zadatak pušta zvuk"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:70
+#: plasma/tasks/qml/ConfigAppearance.qml:75
 msgctxt "@option:check section General"
 msgid "Mute task when clicking indicator"
 msgstr "Utišaj zadatak klikom na pokazatelj"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:78
+#: plasma/tasks/qml/ConfigAppearance.qml:84
 msgctxt "@option:check section General"
 msgid "Show media and volume controls in tooltip"
 msgstr "Prikaži upravljanje medijumima i jačinom u oblačiću"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:86
+#: plasma/tasks/qml/ConfigAppearance.qml:93
 msgctxt "@option:check section General"
 msgid "Fill free space on panel"
 msgstr "Popuni slobodan prostor na panelu"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:98
+#: plasma/tasks/qml/ConfigAppearance.qml:105
 msgctxt "@label:listbox"
 msgid "Maximum task width:"
 msgstr "Najveća širina zadatka:"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:101
+#: plasma/tasks/qml/ConfigAppearance.qml:108
 msgctxt "@item:inlistbox how wide a task item should be"
 msgid "Narrow"
 msgstr "uska"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:102
+#: plasma/tasks/qml/ConfigAppearance.qml:109
 msgctxt "@item:inlistbox how wide a task item should be"
 msgid "Medium"
 msgstr "srednja"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:103
+#: plasma/tasks/qml/ConfigAppearance.qml:110
 msgctxt "@item:inlistbox how wide a task item should be"
 msgid "Wide"
 msgstr "široka"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:114
+#: plasma/tasks/qml/ConfigAppearance.qml:122
 msgctxt "@label for radio button group, completes sentence: … when panel is low on space etc."
 msgid "Use multi-column view:"
 msgstr "Koristi prikaz u više kolona:"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:115
+#: plasma/tasks/qml/ConfigAppearance.qml:123
 msgctxt "@label for radio button group, completes sentence: … when panel is low on space etc."
 msgid "Use multi-row view:"
 msgstr "Koristi prikaz u više vrsta:"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:121
+#: plasma/tasks/qml/ConfigAppearance.qml:129
 msgctxt "@option:radio Never use multi-column view for Task Manager"
 msgid "Never"
 msgstr "Nikad"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:131
+#: plasma/tasks/qml/ConfigAppearance.qml:140
 msgctxt "@option:radio completes sentence: Use multi-column/row view"
 msgid "When panel is low on space and thick enough"
 msgstr "Kad panel nema dovoljno prostora, a dovoljno je širok"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:141
+#: plasma/tasks/qml/ConfigAppearance.qml:151
 msgctxt "@option:radio completes sentence: Use multi-column/row view"
 msgid "Always when panel is thick enough"
 msgstr "Uvek kad je panel dovoljno širok"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:148
+#: plasma/tasks/qml/ConfigAppearance.qml:158
 msgctxt "@label:spinbox maximum number of columns for tasks"
 msgid "Maximum columns:"
 msgstr "Najviše kolona:"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:149
+#: plasma/tasks/qml/ConfigAppearance.qml:159
 msgctxt "@label:spinbox maximum number of rows for tasks"
 msgid "Maximum rows:"
 msgstr "Najviše vrsta:"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:159
+#: plasma/tasks/qml/ConfigAppearance.qml:169
 msgctxt "@label:listbox"
 msgid "Spacing between icons:"
 msgstr "Razmak između ikonica:"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:163
+#: plasma/tasks/qml/ConfigAppearance.qml:173
 msgctxt "@item:inlistbox Icon spacing"
 msgid "Small"
 msgstr "mali"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:167
+#: plasma/tasks/qml/ConfigAppearance.qml:177
 msgctxt "@item:inlistbox Icon spacing"
 msgid "Normal"
 msgstr "normalan"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:171
+#: plasma/tasks/qml/ConfigAppearance.qml:181
 msgctxt "@item:inlistbox Icon spacing"
 msgid "Large"
 msgstr "veliki"

@@ -199,7 +199,7 @@ msgid "Flyout:"
 msgstr "फ़्लाईआउट:"
 
 #: plasma/plasmoids/org.lumen.clock/contents/ui/ConfigGeneral.qml:115
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:118
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:155
 msgid "Show calendar"
 msgstr "कैलेंडर दिखाएँ"
 
@@ -256,55 +256,55 @@ msgstr "इससे सिस्टम का समय क्षेत्र �
 msgid "Choose Time Zone"
 msgstr "समय क्षेत्र चुनें"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:110
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:147
 msgid "Keep open"
 msgstr "खुला रखें"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:118
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:155
 msgid "Hide calendar"
 msgstr "कैलेंडर छिपाएँ"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:193
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:230
 msgid "Events"
 msgstr "कार्यक्रम"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:201
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:238
 msgid "Add event"
 msgstr "इवेंट जोड़ें"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:210
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:247
 msgid "No events for this day"
 msgstr "आज के लिए कोई कार्यक्रम नहीं है"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:210
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:247
 msgid "No events for today"
 msgstr "आज के लिए कोई कार्यक्रम नहीं "
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:241
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:278
 msgid "Time zones"
 msgstr "समय क्षेत्र"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:349
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:386
 msgid "Show months"
 msgstr "महीने दिखाएँ"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:349
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:386
 msgid "Show years"
 msgstr "वर्ष दिखाएँ"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:366
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:403
 msgid "Today"
 msgstr "आज"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:371
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:408
 msgid "Next"
 msgstr "अगला"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:371
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:408
 msgid "Previous"
 msgstr "पिछला"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:639
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:676
 msgid "All day"
 msgstr "पूरे दिन"
 
@@ -340,24 +340,24 @@ msgstr "जवाब दें"
 msgid "Type a reply…"
 msgstr "जवाब लिखें…"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:36
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:30
 msgid "Notifications"
 msgstr "सूचनाएँ"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:52
-#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:401
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:46
+#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:403
 msgid "Do not disturb"
 msgstr "परेशान न करें"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:64
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:58
 msgid "Clear all"
 msgstr "सभी साफ़ करें"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:76
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:70
 msgid "Do not disturb is on"
 msgstr "'परेशान न करें' चालू है"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:76
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:70
 msgid "No new notifications"
 msgstr "कोई नई सूचना नहीं"
 
@@ -385,18 +385,18 @@ msgid_plural " • %1 hours earlier"
 msgstr[0] " • %1 घंटा पहले"
 msgstr[1] " • %1 घंटे पहले"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:397
+#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:399
 msgid "Copy to Clipboard"
 msgstr "क्लिपबोर्ड पर नकल बनाएं"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:408
+#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:410
 msgid "Clear all notifications"
 msgstr "सभी सूचनाएँ साफ़ करें"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:414
+#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:416
 msgid "Adjust date and time…"
 msgstr "दिनांक और समय समायोजित करें…"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:419
+#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:421
 msgid "Notification settings…"
 msgstr "सूचना सेटिंग्स…"

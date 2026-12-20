@@ -753,6 +753,10 @@ msgstr "Duvar kâğıdı"
 msgid "Fonts"
 msgstr "Yazı tipleri"
 
+#: plasma/look-and-feel/common/contents/splash/Splash.qml:47
+msgid "Welcome"
+msgstr "Hoş geldiniz"
+
 #: tools/lumen/src/welcome.rs:50
 msgid "Lumen is installed"
 msgstr "Lumen kuruldu"

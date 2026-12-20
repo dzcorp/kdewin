@@ -151,15 +151,15 @@ msgstr[3] "%1 выполняющееся задание"
 #: plasma/notifier/main.qml:65
 msgctxt "Job title (percentage)"
 msgid "%1 (%2%)"
-msgstr "%1 (%2%)"
+msgstr "%1 (%2 %)"
 
 #: plasma/notifier/main.qml:70
 msgid "%1 running job (%2%)"
 msgid_plural "%1 running jobs (%2%)"
-msgstr[0] "Выполняется %1 задание (%2%)"
-msgstr[1] "Выполняется %1 задания (%2%)"
-msgstr[2] "Выполняется %1 заданий (%2%)"
-msgstr[3] "Выполняется 1 задание (%2%)"
+msgstr[0] "Выполняется %1 задание (%2 %)"
+msgstr[1] "Выполняется %1 задания (%2 %)"
+msgstr[2] "Выполняется %1 заданий (%2 %)"
+msgstr[3] "Выполняется 1 задание (%2 %)"
 
 #: plasma/notifier/main.qml:83
 msgid "%1 unread notification"

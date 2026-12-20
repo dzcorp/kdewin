@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-30 04:42+0200\n"
+"POT-Creation-Date: 2026-12-20 03:00+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -767,6 +767,10 @@ msgstr ""
 
 #: kcm/ui/main.qml:123
 msgid "Fonts"
+msgstr ""
+
+#: plasma/look-and-feel/common/contents/splash/Splash.qml:47
+msgid "Welcome"
 msgstr ""
 
 #: tools/lumen/src/welcome.rs:50

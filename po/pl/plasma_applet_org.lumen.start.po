@@ -177,44 +177,44 @@ msgstr "Lista"
 msgid "Next to Power:"
 msgstr "Obok przycisku zasilania:"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:117
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:122
 msgid "Change account settings"
 msgstr "Zmień ustawienia konta"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:122
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:171
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:127
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:188
 msgid "Lock"
 msgstr "Zablokuj"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:128
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:133
 msgid "Switch user"
 msgstr "Przełącz użytkownika"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:134
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:139
 msgid "Sign out"
 msgstr "Wyloguj"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:162
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:179
 msgid "Power"
 msgstr "Zasilania"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:177
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:194
 msgid "Sleep"
 msgstr "Uśpij"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:183
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:200
 msgid "Hibernate"
 msgstr "Hibernuj"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:189
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:206
 msgid "Shut down"
 msgstr "Wyłącz"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:195
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:212
 msgid "Restart"
 msgstr "Uruchom ponownie"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:205
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:222
 msgid "Restart to UEFI Firmware Setup"
 msgstr "Uruchom ponownie do ustawień oprogramowania UEFI"
 

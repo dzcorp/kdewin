@@ -202,8 +202,11 @@ fn button(p: &P) -> String {
     s.frame(&outer("hover", p.c("control_fill_hover")).border(p.elevation()));
     s.frame(&f("pressed", p.c("control_fill_pressed")).border(Border::uniform(p.c("control_stroke"), 1.0)));
     s.frame(&outer("focus", Paint::None).border(Border::uniform(Paint::Class(HL, 1.0), 2.0)));
-    s.frame(&outer("toolbutton-hover", p.c("subtle_fill_hover")));
-    s.frame(&f("toolbutton-pressed", p.c("subtle_fill_pressed")));
+    // FlatButtonBackground draws toolbutton-hover inside the control (anchors.fill) and exposes its margins
+    // as ToolButton padding — match Breeze's 4 px margins (keeping 16 px icons intact inside 24 px buttons).
+    let flat = |prefix: &str, fill: Paint| Frame::new(prefix, r, fill).corner(r + 1.0).margins([4.0; 4]);
+    s.frame(&flat("toolbutton-hover", p.c("subtle_fill_hover")));
+    s.frame(&flat("toolbutton-pressed", p.c("subtle_fill_pressed")));
     s.frame(&outer("toolbutton-focus", Paint::None).border(Border::uniform(Paint::Class(HL, 1.0), 2.0)));
     s.finish()
 }

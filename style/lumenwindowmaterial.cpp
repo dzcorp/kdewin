@@ -66,6 +66,10 @@ void WindowMaterial::registerWidget(QWidget *w)
     w->setAttribute(Qt::WA_TranslucentBackground);
     w->installEventFilter(this);
     m_windows.insert(w);
+    if (w->isVisible()) {
+        clearWindowFills(w);
+        updateBlur(w);
+    }
     connect(w, &QObject::destroyed, this, [this, w] {
         m_windows.remove(w);
     });
@@ -117,6 +121,9 @@ bool WindowMaterial::eventFilter(QObject *o, QEvent *e)
     }
     case QEvent::Show:
         clearWindowFills(w);
+        updateBlur(w);
+        break;
+    case QEvent::WinIdChange:
         updateBlur(w);
         break;
     case QEvent::StyleChange:

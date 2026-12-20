@@ -103,9 +103,10 @@ PlasmoidItem {
     }
 
     preferredRepresentation: Plasmoid.formFactor === PlasmaCore.Types.Horizontal || Plasmoid.formFactor === PlasmaCore.Types.Vertical ? compactRepresentation : fullRepresentation
-    // The pointer is over the Notification Center panel: a click there must not close this popup.
-    property bool centerHovered: false
-    hideOnWindowDeactivate: !Plasmoid.configuration.pin && !centerHovered
+    // Dismissal is handled across both the calendar popup and Notification Center in Flyout.qml,
+    // so a focus hand-off between them (Wayland leave then enter) never closes the flyout.
+    property bool compactPressed: false
+    hideOnWindowDeactivate: false
     toolTipItem: Loader {
         Layout.minimumWidth: item?.implicitWidth ?? 0
         Layout.maximumWidth: item?.implicitWidth ?? 0
@@ -249,6 +250,7 @@ PlasmoidItem {
         Layout.minimumHeight: root.vertical ? column.implicitHeight + 16 + peek : 0
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+        onPressedChanged: root.compactPressed = pressed
         property int wheelDelta: 0
         onWheel: wheel => {
             if (!Plasmoid.configuration.wheelChangesTimezone || Plasmoid.configuration.selectedTimeZones.length < 2) {

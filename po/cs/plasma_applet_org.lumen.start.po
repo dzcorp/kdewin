@@ -177,44 +177,44 @@ msgstr "Seznam"
 msgid "Next to Power:"
 msgstr "Vedle tlačítka napájení:"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:117
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:122
 msgid "Change account settings"
 msgstr "Změnit nastavení účtu"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:122
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:171
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:127
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:188
 msgid "Lock"
 msgstr "Zamknout"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:128
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:133
 msgid "Switch user"
 msgstr "Přepnout uživatele"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:134
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:139
 msgid "Sign out"
 msgstr "Odhlásit se"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:162
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:179
 msgid "Power"
 msgstr "Napájení"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:177
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:194
 msgid "Sleep"
 msgstr "Režim spánku"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:183
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:200
 msgid "Hibernate"
 msgstr "Hibernace"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:189
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:206
 msgid "Shut down"
 msgstr "Vypnout"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:195
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:212
 msgid "Restart"
 msgstr "Restartovat"
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:205
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:222
 msgid "Restart to UEFI Firmware Setup"
 msgstr "Restartovat do nastavení firmwaru UEFI"
 

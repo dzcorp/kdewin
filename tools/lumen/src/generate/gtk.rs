@@ -262,7 +262,7 @@ headerbar, .titlebar:not(headerbar) {
 }
 headerbar:backdrop { background-color: @header_bg_backdrop; color: @fg_secondary; }
 headerbar .title { font-weight: 400; }
-headerbar entry, headerbar button, headerbar spinbutton { margin-top: 4px; margin-bottom: 4px; }
+headerbar entry, headerbar button:not(.titlebutton), headerbar spinbutton { margin-top: 4px; margin-bottom: 4px; }
 
 /* buttons */
 button {
@@ -317,8 +317,9 @@ button.titlebutton, windowcontrols > button {
   background-color: transparent;
   color: @fg;
 }
-button.titlebutton:hover, windowcontrols > button:hover { background-color: @subtle_hover; }
-button.titlebutton:active, windowcontrols > button:active { background-color: @subtle_pressed; }
+button.titlebutton:backdrop, windowcontrols > button:backdrop { color: @fg_tertiary; }
+button.titlebutton:hover, windowcontrols > button:hover { background-color: @subtle_hover; color: @fg; }
+button.titlebutton:active, windowcontrols > button:active { background-color: @subtle_pressed; color: alpha(@fg, 0.75); }
 button.titlebutton.close:hover, windowcontrols > button.close:hover { background-color: @close_hover; color: white; }
 button.titlebutton.close:active, windowcontrols > button.close:active { background-color: alpha(@close_hover, 0.9); color: alpha(white, 0.7); }
 
@@ -500,7 +501,7 @@ menu menuitem:hover, .menu menuitem:hover { background-color: @subtle_hover; }
 menu menuitem:disabled { color: @fg_disabled; }
 menu separator { margin: 4px -4px; background-color: @divider; min-height: 1px; }
 menu menuitem accelerator { color: @fg_tertiary; }
-tooltip, .tooltip {
+tooltip, tooltip.background, .tooltip {
   padding: 6px 9px 8px;
   border-radius: {r_tooltip};
   background-color: @tooltip_bg;
@@ -534,8 +535,12 @@ spinner { color: @accent_fill; }
 const GTK3: &str = r#"
 /* GTK3 */
 * { -gtk-outline-radius: {r_control}; }
-window.csd, window.csd.popup { background-color: transparent; }
-window.csd > .background, window.csd > decoration + * { border-radius: 0 0 {r_window} {r_window}; }
+window.csd { border-radius: {r_window}; }
+window.csd.maximized, window.csd.tiled, window.csd.fullscreen,
+window.csd.tiled-top, window.csd.tiled-left, window.csd.tiled-right, window.csd.tiled-bottom {
+  border-radius: 0;
+}
+window.csd.popup, .popup.background { background-color: transparent; border-radius: 0; }
 decoration {
   border-radius: {r_window} {r_window} {r_window} {r_window};
   box-shadow: 0 0 0 1px @surface_stroke, {shadow_window};
@@ -551,7 +556,10 @@ window.tiled-top decoration, window.tiled-left decoration, window.tiled-right de
 window.ssd decoration { box-shadow: none; margin: 0; border-radius: 0; }
 .csd.popup decoration { border-radius: {r_overlay}; box-shadow: 0 0 0 1px @surface_stroke, {shadow_flyout}; margin: 0; }
 .csd headerbar, .csd .titlebar { border-radius: {r_window} {r_window} 0 0; }
-.maximized headerbar, .tiled headerbar, .fullscreen headerbar { border-radius: 0; }
+.maximized headerbar, .tiled headerbar, .fullscreen headerbar,
+.tiled-top headerbar, .tiled-left headerbar, .tiled-right headerbar, .tiled-bottom headerbar,
+.maximized .titlebar, .tiled .titlebar, .fullscreen .titlebar,
+.tiled-top .titlebar, .tiled-left .titlebar, .tiled-right .titlebar, .tiled-bottom .titlebar { border-radius: 0; }
 tooltip.csd decoration { border-radius: {r_tooltip}; box-shadow: {shadow_tooltip}; }
 popover, popover.background {
   padding: 4px;
@@ -577,6 +585,7 @@ window.maximized, window.tiled, window.fullscreen, window.tiled-top, window.tile
   box-shadow: none;
 }
 window.csd > .titlebar, window.csd > headerbar { border-radius: {r_window} {r_window} 0 0; }
+popover.background { background-color: transparent; }
 popover > contents {
   padding: 4px;
   border-radius: {r_overlay};

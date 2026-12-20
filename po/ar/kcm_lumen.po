@@ -753,6 +753,10 @@ msgstr "الخلفية"
 msgid "Fonts"
 msgstr "الخطوط"
 
+#: plasma/look-and-feel/common/contents/splash/Splash.qml:47
+msgid "Welcome"
+msgstr "مرحباً"
+
 #: tools/lumen/src/welcome.rs:50
 msgid "Lumen is installed"
 msgstr "تم تثبيت Lumen"

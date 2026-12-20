@@ -753,6 +753,10 @@ msgstr "배경 화면"
 msgid "Fonts"
 msgstr "글꼴"
 
+#: plasma/look-and-feel/common/contents/splash/Splash.qml:47
+msgid "Welcome"
+msgstr "환영합니다"
+
 #: tools/lumen/src/welcome.rs:50
 msgid "Lumen is installed"
 msgstr "Lumen이 설치되었습니다"

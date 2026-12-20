@@ -1,35 +1,61 @@
 use crate::color::{Rgba, accent_shades};
-use crate::ctx::Ctx;
-use crate::svg::n;
+use crate::ctx::{Ctx, fnv1a};
+use crate::svg::{n, scale_png};
 use crate::tokens::Mode;
 use anyhow::Result;
 use std::fmt::Write;
+use std::sync::Arc;
 
 const SIZES: [(u32, u32); 2] = [(3840, 2160), (2560, 1440)];
 
-/// Original procedural "bloom": a fan of gradient petals over a deep glow.
+pub fn source_png(ctx: &Ctx, m: Mode) -> Option<Vec<u8>> {
+    let name = if m == Mode::Dark { "wallpapers/lumen-dark.png" } else { "wallpapers/lumen-light.png" };
+    std::fs::read(ctx.src(name)).ok()
+}
+
+/// Lumen wallpaper: renders curated 3D bloom PNG assets when present, or falls back to procedural SVG.
 pub fn generate(ctx: &Ctx) -> Result<()> {
     let dir = "share/wallpapers/Lumen";
-    let jobs: Vec<(String, String, u32, u32)> = Mode::ALL
-        .into_iter()
-        .flat_map(|m| {
-            let svg = bloom(ctx, m);
-            let sub = if m == Mode::Dark { "images_dark" } else { "images" };
-            let mut v: Vec<_> = SIZES.iter().map(|&(w, h)| (format!("{dir}/contents/{sub}/{w}x{h}.png"), svg.clone(), w, h)).collect();
-            if m == Mode::Dark {
-                v.push((format!("{dir}/contents/screenshot.png"), svg, 400, 225));
-            }
-            v
-        })
-        .collect();
+    enum Source {
+        Png(Arc<Vec<u8>>),
+        Svg(String),
+    }
+    let mut jobs: Vec<(String, Source, u32, u32)> = Vec::new();
+    for m in Mode::ALL {
+        let sub = if m == Mode::Dark { "images_dark" } else { "images" };
+        let png = source_png(ctx, m).map(Arc::new);
+        let svg = if png.is_none() { Some(bloom(ctx, m)) } else { None };
+        let make_src = || match (&png, &svg) {
+            (Some(p), _) => Source::Png(Arc::clone(p)),
+            (_, Some(s)) => Source::Svg(s.clone()),
+            _ => unreachable!(),
+        };
+        for &(w, h) in &SIZES {
+            jobs.push((format!("{dir}/contents/{sub}/{w}x{h}.png"), make_src(), w, h));
+        }
+        if m == Mode::Dark {
+            jobs.push((format!("{dir}/contents/screenshot.png"), make_src(), 400, 225));
+        }
+    }
     std::thread::scope(|scope| {
-        let handles: Vec<_> = jobs.iter().map(|(rel, svg, w, h)| scope.spawn(move || ctx.render(rel, svg, *w, *h))).collect();
+        let handles: Vec<_> = jobs
+            .iter()
+            .map(|(rel, src, w, h)| {
+                scope.spawn(move || match src {
+                    Source::Png(bytes) => {
+                        let key = fnv1a(bytes) ^ ((*w as u64) << 32 | *h as u64);
+                        ctx.cached(rel, key, || scale_png(bytes, *w, *h, 0.0))
+                    }
+                    Source::Svg(svg) => ctx.render(rel, svg, *w, *h),
+                })
+            })
+            .collect();
         handles.into_iter().try_for_each(|j| j.join().expect("wallpaper thread"))
     })?;
     ctx.write(
         format!("{dir}/metadata.json"),
         format!(
-            "{{\n    \"KPlugin\": {{\n        \"Authors\": [{{ \"Name\": \"{}\" }}],\n        \"Id\": \"Lumen\",\n        \"License\": \"CC-BY-SA-4.0\",\n        \"Name\": \"Lumen\"\n    }}\n}}\n",
+            "{{\n    \"KPackageStructure\": \"Plasma/Wallpaper\",\n    \"KPlugin\": {{\n        \"Authors\": [{{ \"Name\": \"{}\" }}],\n        \"Id\": \"Lumen\",\n        \"License\": \"CC-BY-SA-4.0\",\n        \"Name\": \"Lumen\"\n    }}\n}}\n",
             ctx.t.s("meta.author")
         ),
     )

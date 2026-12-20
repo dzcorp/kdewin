@@ -3,7 +3,7 @@ msgstr "Project-Id-Version: lumen\nPO-Revision-Date: 2026-11-02 00:00+0000\nLast
 
 #: plasma/plasmoids/org.lumen.start/contents/config/config.qml:6
 msgid "General"
-msgstr ""
+msgstr "Γενικά"
 
 #: plasma/plasmoids/org.lumen.start/contents/ui/AppsView.qml:213
 #: plasma/plasmoids/org.lumen.start/contents/ui/SearchPage.qml:17
@@ -72,7 +72,7 @@ msgstr ""
 
 #: plasma/plasmoids/org.lumen.start/contents/ui/ConfigGeneral.qml:36
 msgid "Icon:"
-msgstr ""
+msgstr "Εικονίδιο:"
 
 #: plasma/plasmoids/org.lumen.start/contents/ui/ConfigGeneral.qml:38
 msgid "Choose…"
@@ -96,7 +96,7 @@ msgstr ""
 
 #: plasma/plasmoids/org.lumen.start/contents/ui/ConfigGeneral.qml:48
 msgid "Name only"
-msgstr ""
+msgstr "Μόνο όνομα"
 
 #: plasma/plasmoids/org.lumen.start/contents/ui/ConfigGeneral.qml:54
 msgid "Layout:"
@@ -177,44 +177,44 @@ msgstr ""
 msgid "Next to Power:"
 msgstr ""
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:117
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:122
 msgid "Change account settings"
 msgstr ""
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:122
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:171
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:127
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:188
 msgid "Lock"
 msgstr ""
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:128
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:133
 msgid "Switch user"
 msgstr ""
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:134
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:139
 msgid "Sign out"
 msgstr ""
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:162
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:179
 msgid "Power"
 msgstr ""
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:177
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:194
 msgid "Sleep"
 msgstr ""
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:183
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:200
 msgid "Hibernate"
 msgstr ""
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:189
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:206
 msgid "Shut down"
 msgstr ""
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:195
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:212
 msgid "Restart"
 msgstr ""
 
-#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:205
+#: plasma/plasmoids/org.lumen.start/contents/ui/Footer.qml:222
 msgid "Restart to UEFI Firmware Setup"
 msgstr ""
 
@@ -248,7 +248,7 @@ msgstr ""
 
 #: plasma/plasmoids/org.lumen.start/contents/ui/RecommendedSection.qml:30
 msgid "More"
-msgstr ""
+msgstr "Περισσότερα"
 
 #: plasma/plasmoids/org.lumen.start/contents/ui/RecommendedSection.qml:94
 msgid "Your recent files will show up here"
@@ -302,4 +302,4 @@ msgstr ""
 
 #: plasma/plasmoids/org.lumen.start/contents/ui/main.qml:264
 msgid "Edit Applications…"
-msgstr ""
+msgstr "Επεξεργασία εφαρμογών…"

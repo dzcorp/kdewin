@@ -80,117 +80,117 @@ msgctxt "@info:tooltip %1 is the window title"
 msgid "Unmute %1"
 msgstr "%1 visszahangosítása"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:49
+#: plasma/tasks/qml/ConfigAppearance.qml:51
 msgctxt "@label for several checkboxes"
 msgid "General:"
 msgstr "Általános:"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:50
+#: plasma/tasks/qml/ConfigAppearance.qml:52
 msgctxt "@option:check section General"
 msgid "Show small window previews when hovering over tasks"
 msgstr "Ablakok előnézetének megjelenítése az ikonokra rámutatáskor"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:55
+#: plasma/tasks/qml/ConfigAppearance.qml:58
 msgctxt "@option:check section General"
 msgid "Hide other windows when hovering over previews"
 msgstr "Egyéb ablakok elrejtése az előnézetekre mutatáskor"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:55
+#: plasma/tasks/qml/ConfigAppearance.qml:58
 msgctxt "@option:check section General"
 msgid "Hide other windows when hovering over tooltips"
 msgstr "Egyéb ablakok elrejtése a buboréksúgókra mutatáskor"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:60
+#: plasma/tasks/qml/ConfigAppearance.qml:64
 msgctxt "@option:check section General"
 msgid "Show an indicator when a task is playing audio"
 msgstr "Jelző megjelenítése, amikor egy feladat hangot játszik le"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:70
+#: plasma/tasks/qml/ConfigAppearance.qml:75
 msgctxt "@option:check section General"
 msgid "Mute task when clicking indicator"
 msgstr "Feladat némítása a jelzőre kattintáskor"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:78
+#: plasma/tasks/qml/ConfigAppearance.qml:84
 msgctxt "@option:check section General"
 msgid "Show media and volume controls in tooltip"
 msgstr "Média- és hangvezérlők megjelenítése a buboréksúgóban"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:86
+#: plasma/tasks/qml/ConfigAppearance.qml:93
 msgctxt "@option:check section General"
 msgid "Fill free space on panel"
 msgstr "Szabad hely kitöltése a panelen"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:98
+#: plasma/tasks/qml/ConfigAppearance.qml:105
 msgctxt "@label:listbox"
 msgid "Maximum task width:"
 msgstr "Maximális ikonszélesség:"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:101
+#: plasma/tasks/qml/ConfigAppearance.qml:108
 msgctxt "@item:inlistbox how wide a task item should be"
 msgid "Narrow"
 msgstr "Keskeny"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:102
+#: plasma/tasks/qml/ConfigAppearance.qml:109
 msgctxt "@item:inlistbox how wide a task item should be"
 msgid "Medium"
 msgstr "Közepes"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:103
+#: plasma/tasks/qml/ConfigAppearance.qml:110
 msgctxt "@item:inlistbox how wide a task item should be"
 msgid "Wide"
 msgstr "Széles"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:114
+#: plasma/tasks/qml/ConfigAppearance.qml:122
 msgctxt "@label for radio button group, completes sentence: … when panel is low on space etc."
 msgid "Use multi-column view:"
 msgstr "Többoszlopos nézet használata:"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:115
+#: plasma/tasks/qml/ConfigAppearance.qml:123
 msgctxt "@label for radio button group, completes sentence: … when panel is low on space etc."
 msgid "Use multi-row view:"
 msgstr "Többsoros nézet használata:"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:121
+#: plasma/tasks/qml/ConfigAppearance.qml:129
 msgctxt "@option:radio Never use multi-column view for Task Manager"
 msgid "Never"
 msgstr "Soha"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:131
+#: plasma/tasks/qml/ConfigAppearance.qml:140
 msgctxt "@option:radio completes sentence: Use multi-column/row view"
 msgid "When panel is low on space and thick enough"
 msgstr "Ha a panelen kevés a hely, és elég vastag"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:141
+#: plasma/tasks/qml/ConfigAppearance.qml:151
 msgctxt "@option:radio completes sentence: Use multi-column/row view"
 msgid "Always when panel is thick enough"
 msgstr "Mindig, ha a panel elég vastag"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:148
+#: plasma/tasks/qml/ConfigAppearance.qml:158
 msgctxt "@label:spinbox maximum number of columns for tasks"
 msgid "Maximum columns:"
 msgstr "Maximális oszlopszám:"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:149
+#: plasma/tasks/qml/ConfigAppearance.qml:159
 msgctxt "@label:spinbox maximum number of rows for tasks"
 msgid "Maximum rows:"
 msgstr "Maximális sorszám:"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:159
+#: plasma/tasks/qml/ConfigAppearance.qml:169
 msgctxt "@label:listbox"
 msgid "Spacing between icons:"
 msgstr "Ikonok közötti térköz:"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:163
+#: plasma/tasks/qml/ConfigAppearance.qml:173
 msgctxt "@item:inlistbox Icon spacing"
 msgid "Small"
 msgstr "Kicsi"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:167
+#: plasma/tasks/qml/ConfigAppearance.qml:177
 msgctxt "@item:inlistbox Icon spacing"
 msgid "Normal"
 msgstr "Normál"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:171
+#: plasma/tasks/qml/ConfigAppearance.qml:181
 msgctxt "@item:inlistbox Icon spacing"
 msgid "Large"
 msgstr "Nagy"

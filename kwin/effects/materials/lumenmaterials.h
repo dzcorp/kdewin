@@ -43,6 +43,7 @@ struct BlurChain
 {
     std::vector<std::unique_ptr<GLTexture>> textures;
     std::vector<std::unique_ptr<GLFramebuffer>> framebuffers;
+    Rect rect;
 };
 
 struct MaterialWindowData
@@ -135,6 +136,7 @@ private:
     bool shouldBlur(const EffectWindow *w, int mask, const WindowPaintData &data) const;
     Material materialFor(const EffectWindow *w, const MaterialWindowData &d) const;
     void updateBlurRegion(EffectWindow *w);
+    void updateBlurBounds(EffectWindow *w);
     /// Returns true when it also drew the window (popups composited over their acrylic).
     bool blur(const RenderTarget &renderTarget, const RenderViewport &viewport, EffectWindow *w, int mask, const Region &deviceRegion, WindowPaintData &data);
     static bool isPopup(const EffectWindow *w);

@@ -423,16 +423,12 @@ ansi = ["#1A1A1A", "#C42B1C", "#0F7B0F", "#9D5D00", "#005FB8", "#8E44AD", "#0083
 [boot]
 logo = "bgrt"            # "bgrt" (firmware/OEM logo, Windows-like) or "lumen" (generated mark)
 background = "#000000"
-spinner = "#FFFFFF"
-spinner_dots = 5
-spinner_size = 40
-spinner_frames = 100     # two-step plays throbber frames at 30 fps: 3.3 s per cycle
-# Windows-style boot dots: each dot runs two laps clockwise from 6 o'clock, fastest at the bottom (speed grows as
-# exp(rush * drop below 12 o'clock)), then pops out; the next follows `lag` of a cycle later and `trail` degrees behind.
-spinner_rush = 2.3
-spinner_life = 0.795
-spinner_lag = 0.041
-spinner_trail = 16
+spinner = "#60CDFF"      # Win11 Fluent dark-mode ProgressRing blue (matches accent.light2)
+spinner_size = 44
+spinner_stroke = 3.6
+spinner_frames = 60      # two-step plays throbber frames at 30 fps: 2.0 s per cycle (WinUI 3 ProgressRing)
+spinner_min_sweep = 18   # degrees: shortest rounded arc
+spinner_max_sweep = 210  # degrees: longest breathing arc
 limine_timeout = 3
 
 [install]

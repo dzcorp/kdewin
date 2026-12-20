@@ -19,7 +19,7 @@ struct Domain {
 }
 
 const DOMAINS: &[Domain] = &[
-    Domain { name: "kcm_lumen", dirs: &["kcm", "tools/lumen/src/welcome.rs"], upstream: &[] },
+    Domain { name: "kcm_lumen", dirs: &["kcm", "tools/lumen/src/welcome.rs", "plasma/look-and-feel/common/contents/splash"], upstream: &[] },
     Domain {
         name: "plasma_applet_org.lumen.clock",
         dirs: &["plasma/plasmoids/org.lumen.clock"],

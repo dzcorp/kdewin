@@ -85,7 +85,7 @@ msgstr "Перетащите значки сюда"
 #: plasma/tray/qml/QsBattery.qml:22
 msgctxt "battery percentage"
 msgid "%1%"
-msgstr "%1%"
+msgstr "%1 %"
 
 #: plasma/tray/qml/QsMedia.qml:74
 msgid "Previous"

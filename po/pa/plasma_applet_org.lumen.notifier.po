@@ -123,22 +123,22 @@ msgstr "ਤੰਗ ਨਾ ਕਰੋ ਨੂੰ ਬਦਲੋ"
 #: plasma/notifier/globalshortcuts.cpp:33
 msgctxt "@action"
 msgid "Clear Notification History"
-msgstr ""
+msgstr "ਨੋਟੀਫਿਕੇਸ਼ਨ ਅਤੀਤ ਨੂੰ ਮਿਟਾਓ"
 
 #: plasma/notifier/globalshortcuts.cpp:52
 msgctxt "OSD popup, keep short"
 msgid "Notifications Off"
-msgstr "ਨੋਟੀਫਿਕੇਸ਼ਨ ਬੰਦ ਕਰੋ"
+msgstr "ਨੋਟੀਫਿਕੇਸ਼ਨ ਬੰਦ"
 
 #: plasma/notifier/globalshortcuts.cpp:53
 msgctxt "OSD popup, keep short"
 msgid "Notifications On"
-msgstr "ਨੋਟੀਫਿਕੇਸ਼ਨ ਚਾਲੂ ਕਰੋ"
+msgstr "ਨੋਟੀਫਿਕੇਸ਼ਨ ਚਾਲੂ"
 
 #: plasma/notifier/globalshortcuts.cpp:68
 msgctxt "@label OSD popup, keep short"
 msgid "Notification history cleared"
-msgstr ""
+msgstr "ਨੋਟੀਫਿਕੇਸ਼ਨ ਅਤੀਤ ਨੂੰ ਮਿਟਾਇਆ ਗਿਆ"
 
 #: plasma/notifier/main.qml:61
 msgid "%1 running job"

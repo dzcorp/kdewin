@@ -199,7 +199,7 @@ msgid "Flyout:"
 msgstr "Volet :"
 
 #: plasma/plasmoids/org.lumen.clock/contents/ui/ConfigGeneral.qml:115
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:118
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:155
 msgid "Show calendar"
 msgstr "Afficher le calendrier"
 
@@ -256,55 +256,55 @@ msgstr "Cela ne modifie pas le fuseau horaire du système. En voyage, changez pl
 msgid "Choose Time Zone"
 msgstr "Sélectionner un fuseau horaire"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:110
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:147
 msgid "Keep open"
 msgstr "Garder ouvert"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:118
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:155
 msgid "Hide calendar"
 msgstr "Masquer le calendrier"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:193
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:230
 msgid "Events"
 msgstr "Évènements"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:201
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:238
 msgid "Add event"
 msgstr "Ajouter un évènement"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:210
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:247
 msgid "No events for this day"
 msgstr "Pas d'évènement pour ce jour"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:210
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:247
 msgid "No events for today"
 msgstr "Pas d'évènement aujourd'hui"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:241
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:278
 msgid "Time zones"
 msgstr "Fuseaux horaires"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:349
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:386
 msgid "Show months"
 msgstr "Afficher les mois"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:349
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:386
 msgid "Show years"
 msgstr "Afficher les années"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:366
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:403
 msgid "Today"
 msgstr "Aujourd'hui"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:371
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:408
 msgid "Next"
 msgstr "Suivant"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:371
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:408
 msgid "Previous"
 msgstr "Précédent"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:639
+#: plasma/plasmoids/org.lumen.clock/contents/ui/Flyout.qml:676
 msgid "All day"
 msgstr "Toute la journée"
 
@@ -340,24 +340,24 @@ msgstr "Répondre"
 msgid "Type a reply…"
 msgstr "Saisissez une réponse..."
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:36
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:30
 msgid "Notifications"
 msgstr "Notifications"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:52
-#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:401
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:46
+#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:403
 msgid "Do not disturb"
 msgstr "Ne pas déranger"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:64
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:58
 msgid "Clear all"
 msgstr "Tout effacer"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:76
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:70
 msgid "Do not disturb is on"
 msgstr "« Ne pas déranger » est activé"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:76
+#: plasma/plasmoids/org.lumen.clock/contents/ui/NotificationPanel.qml:70
 msgid "No new notifications"
 msgstr "Aucune nouvelle notification"
 
@@ -385,18 +385,18 @@ msgid_plural " • %1 hours earlier"
 msgstr[0] " • %1 heure plus tôt"
 msgstr[1] " • %1 heures plus tôt"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:397
+#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:399
 msgid "Copy to Clipboard"
 msgstr "Copier dans le presse-papiers"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:408
+#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:410
 msgid "Clear all notifications"
 msgstr "Effacer toutes les notifications"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:414
+#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:416
 msgid "Adjust date and time…"
 msgstr "Régler la date et l'heure…"
 
-#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:419
+#: plasma/plasmoids/org.lumen.clock/contents/ui/main.qml:421
 msgid "Notification settings…"
 msgstr "Paramètres des notifications…"

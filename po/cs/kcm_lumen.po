@@ -753,6 +753,10 @@ msgstr "Tapeta"
 msgid "Fonts"
 msgstr "Písma"
 
+#: plasma/look-and-feel/common/contents/splash/Splash.qml:47
+msgid "Welcome"
+msgstr "Vítejte"
+
 #: tools/lumen/src/welcome.rs:50
 msgid "Lumen is installed"
 msgstr "Lumen je nainstalován"

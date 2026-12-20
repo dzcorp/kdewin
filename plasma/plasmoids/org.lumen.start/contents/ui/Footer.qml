@@ -87,12 +87,17 @@ Item {
 
     RowLayout {
         // The popup's bottom margin is footer space too: the row centres between divider and popup edge.
-        anchors { fill: parent; topMargin: 1; bottomMargin: -lt.sizeFlyoutPad; leftMargin: menu.pad + 24; rightMargin: menu.pad + 24 }
+        // Account has 12 px horizontal padding so the avatar aligns with SectionHeader (menu.pad + 32).
+        anchors { fill: parent; topMargin: 1; bottomMargin: -lt.sizeFlyoutPad; leftMargin: menu.pad + 20; rightMargin: menu.pad + 20 }
         spacing: 4
 
         PlasmaComponents3.ToolButton {
             id: account
-            Layout.preferredHeight: 48
+            Layout.preferredHeight: 40
+            leftPadding: 12
+            rightPadding: 12
+            topPadding: 4
+            bottomPadding: 4
             Accessible.name: user.fullName || user.loginName
             contentItem: RowLayout {
                 spacing: 12
@@ -146,6 +151,12 @@ Item {
             delegate: PlasmaComponents3.ToolButton {
                 required property string modelData
                 readonly property var place: footer.places[modelData]
+                Layout.preferredWidth: 40
+                Layout.preferredHeight: 40
+                leftPadding: 9
+                rightPadding: 9
+                topPadding: 9
+                bottomPadding: 9
                 icon.name: place.icon
                 display: PlasmaComponents3.AbstractButton.IconOnly
                 text: place.text
@@ -157,6 +168,12 @@ Item {
 
         PlasmaComponents3.ToolButton {
             id: power
+            Layout.preferredWidth: 40
+            Layout.preferredHeight: 40
+            leftPadding: 9
+            rightPadding: 9
+            topPadding: 9
+            bottomPadding: 9
             icon.name: "system-shutdown-symbolic"
             display: PlasmaComponents3.AbstractButton.IconOnly
             text: i18n("Power")

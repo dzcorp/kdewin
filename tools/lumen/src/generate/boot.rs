@@ -13,68 +13,72 @@ pub fn generate(ctx: &Ctx) -> Result<()> {
     vconsole(ctx)
 }
 
-/// Angle travelled (degrees, 0..720) by a boot dot at evenly spaced fractions of its life: the time to cover each step
-/// is inversely proportional to the speed at that bearing, so the dot crawls across the top and rushes through the bottom.
-pub fn spin_path(t: &crate::tokens::Tokens, samples: usize) -> Vec<f64> {
-    const STEPS: usize = 8192;
-    let rush = t.f("boot.spinner_rush");
-    let step = 720.0 / STEPS as f64;
-    let mut time = Vec::with_capacity(STEPS + 1);
-    time.push(0.0);
-    for i in 0..STEPS {
-        let bearing = (180.0 + (i as f64 + 0.5) * step).to_radians();
-        let speed = (rush * (1.0 - bearing.cos()) / 2.0).exp();
-        time.push(time[i] + step / speed);
+/// Fluent cubic-bezier(0.4, 0.0, 0.2, 1.0) easing (C1-smooth at u=0 and u=1).
+fn fluent_ease(u: f64) -> f64 {
+    let u = u.clamp(0.0, 1.0);
+    let mut s = u;
+    for _ in 0..6 {
+        let x = ((1.6 * s - 1.8) * s + 1.2) * s;
+        let dx = (4.8 * s - 3.6) * s + 1.2;
+        s = (s - (x - u) / dx).clamp(0.0, 1.0);
     }
-    let total = time[STEPS];
-    let mut out = Vec::with_capacity(samples);
-    let mut i = 0;
-    for s in 0..samples {
-        let target = total * s as f64 / (samples - 1) as f64;
-        while i + 1 < STEPS && time[i + 1] < target {
-            i += 1;
-        }
-        let span = time[i + 1] - time[i];
-        let frac = if span > 0.0 { ((target - time[i]) / span).clamp(0.0, 1.0) } else { 0.0 };
-        out.push((i as f64 + frac) * step);
-    }
-    out
+    (3.0 - 2.0 * s) * s * s
 }
 
-/// Angle of a dot at fraction `u` of its life, or None while it is not on screen.
-fn spin_angle(path: &[f64], u: f64) -> Option<f64> {
-    if !(0.0..=1.0).contains(&u) {
-        return None;
-    }
-    let x = u * (path.len() - 1) as f64;
-    let i = (x as usize).min(path.len() - 2);
-    Some(path[i] + (path[i + 1] - path[i]) * (x - i as f64))
+/// Start angle (degrees, 0 = 3 o'clock, clockwise) and sweep angle for a Win11 Fluent ProgressRing at phase `t` in [0, 1).
+fn ring_arc(t: f64, min_sweep: f64, max_sweep: f64) -> (f64, f64) {
+    let base = 360.0 * t;
+    let (tail, head) = if t < 0.5 {
+        let e = fluent_ease(t * 2.0);
+        (0.0, min_sweep + (max_sweep - min_sweep) * e)
+    } else {
+        let e = fluent_ease((t - 0.5) * 2.0);
+        (360.0 * e, max_sweep + (360.0 + min_sweep - max_sweep) * e)
+    };
+    (-90.0 + base + tail, head - tail)
 }
 
 fn plymouth(ctx: &Ctx) -> Result<()> {
     let t = &ctx.t;
     let size = t.f("boot.spinner_size");
+    let stroke = t.f("boot.spinner_stroke");
     let frames = t.i("boot.spinner_frames") as usize;
-    let dots = t.i("boot.spinner_dots") as usize;
+    let min_sweep = t.f("boot.spinner_min_sweep");
+    let max_sweep = t.f("boot.spinner_max_sweep");
     let color = t.color("boot.spinner").hex();
     let bgrt = t.s("boot.logo") == "bgrt";
 
-    let px = (size * 2.0) as u32;
-    let path = spin_path(t, 512);
-    let (life, lag, trail) = (t.f("boot.spinner_life"), t.f("boot.spinner_lag"), t.f("boot.spinner_trail"));
-    let c = size / 2.0;
-    let ring = size * 0.42;
-    let dot = ring * 0.152;
-    for f in 0..frames {
-        let mut svg = format!(r#"<svg xmlns="http://www.w3.org/2000/svg" width="{0}" height="{0}" viewBox="0 0 {0} {0}">"#, n(size));
-        for k in 0..dots {
-            let Some(phi) = spin_angle(&path, (f as f64 / frames as f64 - k as f64 * lag) / life) else {
-                continue;
-            };
-            let bearing = (180.0 - trail * k as f64 + phi).to_radians();
-            write!(svg, r#"<circle cx="{}" cy="{}" r="{}" fill="{color}"/>"#, n(c + ring * bearing.sin()), n(c - ring * bearing.cos()), n(dot)).unwrap();
+    // Drop stale frames if frame count shrank.
+    let ply_dir = ctx.out_path(PLY);
+    if ply_dir.is_dir() {
+        for entry in std::fs::read_dir(&ply_dir)? {
+            let path = entry?.path();
+            if path.file_name().and_then(|s| s.to_str()).is_some_and(|s| s.starts_with("throbber-")) {
+                let _ = std::fs::remove_file(path);
+            }
         }
-        svg.push_str("</svg>");
+    }
+
+    let px = (size * 2.0) as u32;
+    let c = size / 2.0;
+    let r = c - stroke / 2.0 - 1.0;
+    for f in 0..frames {
+        let (start_deg, sweep_deg) = ring_arc(f as f64 / frames as f64, min_sweep, max_sweep);
+        let a0 = start_deg.to_radians();
+        let a1 = (start_deg + sweep_deg).to_radians();
+        let (x0, y0) = (c + r * a0.cos(), c + r * a0.sin());
+        let (x1, y1) = (c + r * a1.cos(), c + r * a1.sin());
+        let large = u8::from(sweep_deg > 180.0);
+        let svg = format!(
+            r#"<svg xmlns="http://www.w3.org/2000/svg" width="{s}" height="{s}" viewBox="0 0 {s} {s}"><path d="M {x0},{y0} A {r},{r} 0 {large},1 {x1},{y1}" fill="none" stroke="{color}" stroke-width="{sw}" stroke-linecap="round"/></svg>"#,
+            s = n(size),
+            x0 = n(x0),
+            y0 = n(y0),
+            r = n(r),
+            x1 = n(x1),
+            y1 = n(y1),
+            sw = n(stroke),
+        );
         ctx.render(format!("{PLY}/throbber-{:04}.png", f + 1), &svg, px, px)?;
     }
 
@@ -112,7 +116,7 @@ fn plymouth(ctx: &Ctx) -> Result<()> {
         format!(
             r#"[Plymouth Theme]
 Name=Lumen
-Description=Lumen boot splash: firmware logo with spinning dots
+Description=Lumen boot splash: firmware logo with Windows 11 progress ring
 ModuleName=two-step
 
 [two-step]
@@ -193,9 +197,14 @@ fn mark(ctx: &Ctx, s: f64) -> String {
 
 fn limine(ctx: &Ctx) -> Result<()> {
     let t = &ctx.t;
-    let bloom = super::wallpaper::bloom(ctx, Mode::Dark);
-    let dimmed = bloom.replacen("</svg>", r##"<rect width="100%" height="100%" fill="#000000" fill-opacity="0.45"/></svg>"##, 1);
-    ctx.render("system/limine/lumen.png", &dimmed, 2560, 1440)?;
+    if let Some(bytes) = super::wallpaper::source_png(ctx, Mode::Dark) {
+        let key = crate::ctx::fnv1a(&bytes) ^ ((2560u64 << 32) | 1440u64) ^ 0x45_44_49_4d;
+        ctx.cached("system/limine/lumen.png", key, || crate::svg::scale_png(&bytes, 2560, 1440, 0.45))?;
+    } else {
+        let bloom = super::wallpaper::bloom(ctx, Mode::Dark);
+        let dimmed = bloom.replacen("</svg>", r##"<rect width="100%" height="100%" fill="#000000" fill-opacity="0.45"/></svg>"##, 1);
+        ctx.render("system/limine/lumen.png", &dimmed, 2560, 1440)?;
+    }
     let ansi = t.sv("terminal.dark.ansi");
     let pal = |r: std::ops::Range<usize>| ansi[r].iter().map(|c| c.trim_start_matches('#').to_lowercase()).collect::<Vec<_>>().join(";");
     let fg = t.color("terminal.dark.foreground").hex();

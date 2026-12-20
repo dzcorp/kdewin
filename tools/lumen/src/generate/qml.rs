@@ -83,11 +83,9 @@ pub fn qml_tokens(t: &Tokens) -> String {
     }
 
     q.push('\n');
-    let path: Vec<f64> = super::boot::spin_path(t, 97).iter().map(|a| (a * 10.0).round() / 10.0).collect();
-    writeln!(q, "    readonly property var bootSpinPath: [{}]", join(&path)).unwrap();
-    writeln!(q, "    readonly property int bootSpinDots: {}", t.i("boot.spinner_dots")).unwrap();
     writeln!(q, "    readonly property int bootSpinMs: {}", t.i("boot.spinner_frames") * 1000 / 30).unwrap();
-    for k in ["life", "lag", "trail"] {
+    writeln!(q, "    readonly property color bootSpinColor: \"{}\"", t.color("boot.spinner").argb()).unwrap();
+    for k in ["size", "stroke", "min_sweep", "max_sweep"] {
         writeln!(q, "    readonly property real bootSpin{}: {}", super::cpp::pascal(k), fmt_num(t.f(&format!("boot.spinner_{k}")))).unwrap();
     }
 

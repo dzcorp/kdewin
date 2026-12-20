@@ -13,14 +13,8 @@ ColumnLayout {
     }
 
     spacing: 0
+    focus: true
     Keys.onEscapePressed: root.expanded = false
-
-    HoverHandler { id: hover }
-    Binding {
-        target: root
-        property: "centerHovered"
-        value: hover.hovered
-    }
 
     RowLayout {
         Layout.fillWidth: true

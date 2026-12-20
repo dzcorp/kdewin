@@ -80,117 +80,117 @@ msgctxt "@info:tooltip %1 is the window title"
 msgid "Unmute %1"
 msgstr "%1-இன் ஒலியை அனுமதி"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:49
+#: plasma/tasks/qml/ConfigAppearance.qml:51
 msgctxt "@label for several checkboxes"
 msgid "General:"
 msgstr "பொதுவானவை:"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:50
+#: plasma/tasks/qml/ConfigAppearance.qml:52
 msgctxt "@option:check section General"
 msgid "Show small window previews when hovering over tasks"
 msgstr "பணிகளின் மீது சுட்டியை வைக்கும்போது சாளரங்களின் சிறிய முன்னோட்டத்தைக் காட்டு"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:55
+#: plasma/tasks/qml/ConfigAppearance.qml:58
 msgctxt "@option:check section General"
 msgid "Hide other windows when hovering over previews"
 msgstr "முன்னோட்டங்களின் மீது சுட்டியை வைக்கும்போது மற்ற சாளரங்களை மறை"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:55
+#: plasma/tasks/qml/ConfigAppearance.qml:58
 msgctxt "@option:check section General"
 msgid "Hide other windows when hovering over tooltips"
 msgstr "கருவித்துப்புகளின் மீது சுட்டியை வைக்கும்போது மற்ற சாளரங்களை மறை"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:60
+#: plasma/tasks/qml/ConfigAppearance.qml:64
 msgctxt "@option:check section General"
 msgid "Show an indicator when a task is playing audio"
 msgstr "ஒலிவிடும் பணிகளை குறி"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:70
+#: plasma/tasks/qml/ConfigAppearance.qml:75
 msgctxt "@option:check section General"
 msgid "Mute task when clicking indicator"
 msgstr "குறியை கிளிக் செய்கையில் அப்பணியின் ஒலியை அடக்கு"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:78
+#: plasma/tasks/qml/ConfigAppearance.qml:84
 msgctxt "@option:check section General"
 msgid "Show media and volume controls in tooltip"
 msgstr "கருவித்துப்பில் ஊடக மற்றும் ஒலி கட்டுப்படுத்திகளை காட்டு"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:86
+#: plasma/tasks/qml/ConfigAppearance.qml:93
 msgctxt "@option:check section General"
 msgid "Fill free space on panel"
 msgstr "பலகையிலுள்ள காலியிடத்தை நிரப்பு"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:98
+#: plasma/tasks/qml/ConfigAppearance.qml:105
 msgctxt "@label:listbox"
 msgid "Maximum task width:"
 msgstr "உருப்படியின் அதிகபட்ச அகலம்:"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:101
+#: plasma/tasks/qml/ConfigAppearance.qml:108
 msgctxt "@item:inlistbox how wide a task item should be"
 msgid "Narrow"
 msgstr "குறுகியது"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:102
+#: plasma/tasks/qml/ConfigAppearance.qml:109
 msgctxt "@item:inlistbox how wide a task item should be"
 msgid "Medium"
 msgstr "நடுத்தரமானது"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:103
+#: plasma/tasks/qml/ConfigAppearance.qml:110
 msgctxt "@item:inlistbox how wide a task item should be"
 msgid "Wide"
 msgstr "அகலமானது"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:114
+#: plasma/tasks/qml/ConfigAppearance.qml:122
 msgctxt "@label for radio button group, completes sentence: … when panel is low on space etc."
 msgid "Use multi-column view:"
 msgstr "பல நெடுவரிசைகளைப் பயன்படுத்துவது:"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:115
+#: plasma/tasks/qml/ConfigAppearance.qml:123
 msgctxt "@label for radio button group, completes sentence: … when panel is low on space etc."
 msgid "Use multi-row view:"
 msgstr "பல வரிசைகளைப் பயன்படுத்துவது:"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:121
+#: plasma/tasks/qml/ConfigAppearance.qml:129
 msgctxt "@option:radio Never use multi-column view for Task Manager"
 msgid "Never"
 msgstr "ஒருபோதும் வேண்டாம்"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:131
+#: plasma/tasks/qml/ConfigAppearance.qml:140
 msgctxt "@option:radio completes sentence: Use multi-column/row view"
 msgid "When panel is low on space and thick enough"
 msgstr "பலகையில் இடம் குறைவாக இருந்து அதன் அகலம் போதியதாக இருந்தால்"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:141
+#: plasma/tasks/qml/ConfigAppearance.qml:151
 msgctxt "@option:radio completes sentence: Use multi-column/row view"
 msgid "Always when panel is thick enough"
 msgstr "பலகையின் அகலம் போதியதாக இருந்தால்"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:148
+#: plasma/tasks/qml/ConfigAppearance.qml:158
 msgctxt "@label:spinbox maximum number of columns for tasks"
 msgid "Maximum columns:"
 msgstr "அதிகபட்ச நெடுவரிசைகள்:"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:149
+#: plasma/tasks/qml/ConfigAppearance.qml:159
 msgctxt "@label:spinbox maximum number of rows for tasks"
 msgid "Maximum rows:"
 msgstr "அதிகபட்ச வரிசைகள்:"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:159
+#: plasma/tasks/qml/ConfigAppearance.qml:169
 msgctxt "@label:listbox"
 msgid "Spacing between icons:"
 msgstr "சின்னங்களுக்கிடையேயான இடைவெளி:"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:163
+#: plasma/tasks/qml/ConfigAppearance.qml:173
 msgctxt "@item:inlistbox Icon spacing"
 msgid "Small"
 msgstr "சிறியது"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:167
+#: plasma/tasks/qml/ConfigAppearance.qml:177
 msgctxt "@item:inlistbox Icon spacing"
 msgid "Normal"
 msgstr "நடுத்தரமானது"
 
-#: plasma/tasks/qml/ConfigAppearance.qml:171
+#: plasma/tasks/qml/ConfigAppearance.qml:181
 msgctxt "@item:inlistbox Icon spacing"
 msgid "Large"
 msgstr "பெரியது"
